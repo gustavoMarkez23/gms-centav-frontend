@@ -4,8 +4,8 @@ export const SidebarContainer = styled.aside<{ $isOpen: boolean }>`
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background-color: var(--bg-card, #0f172a); 
-  border-right: 1px solid var(--border-color, #1e293b);
+  background-color: var(--bg-card, #fff); 
+  border-right: 1px solid var(--border-color, #dbdee1);
   padding: 1.5rem;
   width: 260px;
   height: 100vh;
@@ -31,8 +31,8 @@ export const MobileHeader = styled.header`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background-color: var(--bg-card, #0f172a);
-    border-bottom: 1px solid var(--border-color, #1e293b);
+    background-color: var(--bg-card, #fff);
+    border-bottom: 1px solid var(--border-color, #dbdee1);
     padding: 0 1.5rem;
     width: 100%;
     height: 60px;
@@ -56,10 +56,10 @@ export const LogoContainer = styled.div`
   font-family: var(--font-serif, serif);
   font-size: 1.5rem;
   font-weight: 700;
-  color: var(--text-foreground, #f8fafc);
+  color: var(--text-foreground, #000);
   
   svg {
-    color: var(--color-primary, #0ea5e9);
+    color: var(--color-primary, #000);
   }
 `
 
@@ -75,8 +75,8 @@ export const NavItem = styled.button<{ $active?: boolean }>`
   gap: 0.75rem;
   width: 100%;
   padding: 0.75rem 1rem;
-  background: ${({ $active }) => ($active ? 'var(--bg-active, #1e293b)' : 'transparent')};
-  color: ${({ $active }) => ($active ? 'var(--text-foreground, #f8fafc)' : 'var(--text-muted, #94a3b8)')};
+  background: ${({ $active }) => ($active ? 'var(--bg-active, #dbdee1)' : 'transparent')};
+  color: ${({ $active }) => ($active ? 'var(--text-foreground, #000)' : 'var(--text-muted, #000)')};
   border: none;
   border-radius: 0.5rem;
   font-size: 0.95rem;
@@ -86,8 +86,8 @@ export const NavItem = styled.button<{ $active?: boolean }>`
   text-align: left;
 
   &:hover {
-    background: var(--bg-hover, #1e293b);
-    color: var(--text-foreground, #f8fafc);
+    background: var(--bg-hover, #dbdee1);
+    color: var(--text-foreground, #000);
   }
 
   svg {
@@ -100,7 +100,7 @@ export const FooterSection = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  border-top: 1px solid var(--border-color, #1e293b);
+  border-top: 1px solid var(--border-color, #000);
   padding-top: 1.25rem;
 `
 
@@ -118,12 +118,12 @@ export const UserInfo = styled.div`
   .name {
     font-size: 0.95rem;
     font-weight: 600;
-    color: var(--text-foreground, #f8fafc);
+    color: var(--text-foreground, #000);
   }
   
   .role {
     font-size: 0.75rem;
-    color: var(--text-muted, #94a3b8);
+    color: var(--text-muted, #000);
   }
 `
 
@@ -139,15 +139,15 @@ export const IconButton = styled.button`
   justify-content: center;
   background: transparent;
   border: none;
-  color: var(--text-muted, #94a3b8);
+  color: var(--text-muted, #000);
   padding: 0.5rem;
   border-radius: 0.375rem;
   cursor: pointer;
   transition: all 0.2s;
 
   &:hover {
-    background: var(--bg-hover, #1e293b);
-    color: var(--text-foreground, #f8fafc);
+    background: var(--bg-hover, #dbdee1);
+    color: var(--text-foreground, #000);
   }
 
   svg {
