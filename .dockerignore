@@ -1,0 +1,43 @@
+# Pastas pesadas de build e desenvolvimento local (O Docker vai gerar as dele)
+node_modules
+dist
+build
+coverage
+.nyc_output
+
+# Logs de erro que não pertencem ao container
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# Gerenciadores de pacote locais
+.npm
+.pnpm-store
+
+# Caches locais do Yarn (O Docker vai baixar o necessário no passo de install com cache do Buildx)
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+
+# IDEs, Metadados do Sistema e Git
+.vscode
+.idea
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+.git
+.gitignore
+.github
+.husky
+
+# Arquivos de ambiente local (Devem ser injetados via docker-entrypoint ou compose, não fixos na imagem)
+.env
+.env.*
+!.env.example
+
+# Infraestrutura local e configurações do Pipeline (Inúteis dentro do Nginx)
+docker-compose.yaml
+.releaserc.json
+CHANGELOG.md
+README.md
