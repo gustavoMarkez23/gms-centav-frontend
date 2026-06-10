@@ -1,0 +1,25 @@
+
+export const theme = {
+  colors: {
+    // white: colors.white,
+    // silver200: colors.silver200,
+    // surface: colors.white,
+    // background: colors.silver100,
+    // button: colors.green600,
+    // buttonHover: colors.green500,
+    // title: colors.black,
+    // subTitle: colors.silver500,
+    // deletebutton: colors.red500,
+    // borderColor: colors.gray200,
+    // workflowNodeTrigger: colors.pumpkin500,
+    // workflowNodeUpdate: colors.blue600,
+    // workflowNodeAutomaticInsert: colors.green600,
+    // workflowNodeRuleValidation: '#ff5464',
+    // workflowNodeInternalRoutine: '#7c3aed',
+    // workflowNodeStage: '#6b7280',
+    // // workflowNodeTrigger: '#3b82f6',
+    // gray900: colors.gray900,
+    // gray600: colors.gray600,
+  },
+  fontFamily: 'sans-serif',
+}
