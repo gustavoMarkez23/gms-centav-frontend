@@ -69,16 +69,18 @@
 > Orquestra estado, efeitos colaterais e comunicação com a infra.
 > A `presentation` só consome o que esses hooks expõem.
 
-- [ ] **3.1 [IMPL]** Criar `src/application/hooks/useExpenses.ts`:
+- [x] **3.1 [IMPL]** Criar `src/application/hooks/useExpenses.ts`:
   - Estado: `expenses`, `summary`, `isLoading`, `error`
-  - Estado de filtro: `currentDate` (month/year) — alimenta o `MonthSelector`
-  - Handlers: `goToPreviousMonth`, `goToNextMonth`
-  - Dispara `GET /expenses` e `GET /expenses/summary` reativamente ao filtro de mês
+  - Estado de filtro: `currentDate` — alimenta o `MonthSelector`
+  - Handlers: `goToPreviousMonth`, `goToNextMonth`, `refetch`
+  - Dispara `GET /expenses` e `GET /expenses/summary` em paralelo via `Promise.all` quando mês muda
+  - Formato de data seguro contra fuso horário (sem `toISOString`)
 
-- [ ] **3.2 [IMPL]** Criar hooks de mutação em `src/application/hooks/`:
+- [x] **3.2 [IMPL]** Criar hooks de mutação em `src/application/hooks/`:
   - `useCreateExpense` — encapsula `POST /expenses` com estado `isSubmitting`
   - `useUpdateExpenseStatus` — encapsula `PATCH /expenses/:id/status`
   - `useDeleteExpense` — encapsula `DELETE /expenses/:id`
+  - Todos aceitam `onSuccess?: () => void` para receber `refetch` da página
 
 ---
 
