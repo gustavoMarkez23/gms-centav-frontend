@@ -1,0 +1,65 @@
+import type { ExpenseStatus } from '@/domain/models/expense-status'
+
+// --- Shapes raw da API (amounts em centavos) ---
+
+export interface ExpenseApiShape {
+  id: string
+  amount: number          // centavos
+  date: string            // 'YYYY-MM-DD'
+  status: ExpenseStatus
+  description: string | null
+  category: { id: string; name: string } | null
+  currentInstallment: number | null
+  totalInstallments: number | null
+  installmentGroupId: string | null
+  createdAt: string
+  updatedAt: string | null
+  deletedAt: string | null
+  paidAt: string | null
+}
+
+export interface ExpenseSummaryApiShape {
+  total: number    // centavos
+  paid: number     // centavos
+  pending: number  // centavos
+}
+
+// --- Requests ---
+
+export interface GetExpensesRequest {
+  page?: number
+  pageSize?: number
+  startDate?: string   // 'YYYY-MM-DD'
+  endDate?: string     // 'YYYY-MM-DD'
+}
+
+export interface GetExpensesSummaryRequest {
+  month: number   // 1-12
+  year: number
+}
+
+export interface CreateExpenseRequest {
+  amount: number           // centavos
+  date: string             // 'YYYY-MM-DD'
+  status: ExpenseStatus
+  description?: string
+  categoryId?: string
+  totalInstallments?: number
+  paidAt?: string
+}
+
+export interface UpdateExpenseStatusRequest {
+  status: ExpenseStatus
+  paidAt?: string
+}
+
+// --- Responses ---
+
+export interface GetExpensesResponse {
+  data: ExpenseApiShape[]
+  page: number
+  pageSize: number
+  total: number
+}
+
+export type GetExpensesSummaryResponse = ExpenseSummaryApiShape
