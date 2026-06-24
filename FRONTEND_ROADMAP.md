@@ -1,0 +1,105 @@
+# Frontend Roadmap — Cash Hub
+
+> **Dinâmica de trabalho:** Checklist estrito de uma sub-etapa por vez.
+> Nenhum código é gerado sem autorização explícita do responsável.
+
+---
+
+## Fase 0 — Setup Base e Estrutura
+
+> **Status: Pendente de verificação**
+>
+> A camada `presentation/` está criada e aprovada visualmente.
+> Os aliases específicos abaixo **ainda não foram configurados** — atualmente
+> apenas `@/*` → `src/*` existe em `tsconfig.app.json` e `vite.config.ts`.
+
+- [ ] **0.1** Adicionar aliases no `tsconfig.app.json` e `vite.config.ts`:
+  - `@domain`      → `src/domain`
+  - `@application` → `src/application`
+  - `@infra`       → `src/infra`
+  - `@presentation`→ `src/presentation`
+
+> **Decisão:** podemos pular os aliases e continuar usando `@/domain`, `@/application`,
+> etc. via o alias `@/*` existente. Aguardando sua preferência antes de avançar.
+
+---
+
+## Fase 1 — Domínio e Tipagem de Contratos
+
+> Fonte de verdade: interfaces TypeScript puras, sem dependência de framework.
+> Espelham exatamente os contratos do back-end.
+
+- [x] **1.1 [IMPL]** Criar as interfaces de domínio em `src/domain/models/`:
+  - `Expense` — mapeamento 1:1 com `ExpenseProps` do back-end
+  - `Category` — extraída do campo `category` da entidade
+  - `ExpenseStatus` — union type `'PAID' | 'PENDING'`
+  - `ExpenseSummary` — modelo de domínio para o endpoint `/summary`
+
+- [x] **1.2 [IMPL]** Criar os tipos de contrato de API em `src/domain/contracts/`:
+  - `GetExpensesRequest` / `GetExpensesResponse` (paginação + filtros de data)
+  - `GetExpensesSummaryRequest` / `GetExpensesSummaryResponse`
+  - `CreateExpenseRequest`
+  - `UpdateExpenseStatusRequest`
+  - `GetCategoriesResponse` / `CreateCategoryRequest`
+  - `ExpenseApiShape` / `ExpenseSummaryApiShape` / `CategoryApiShape` (shapes raw da API)
+
+---
+
+## Fase 2 — Infraestrutura e Adaptação de Dados
+
+> Isola todos os detalhes de rede. A camada `presentation` nunca importa Axios.
+
+- [ ] **2.1 [IMPL]** Criar `src/infra/http/api-client.ts`:
+  - Instância Axios com `baseURL` configurável via variável de ambiente
+  - Interceptors de request/response para tratamento centralizado de erros
+
+- [ ] **2.2 [IMPL]** Criar os Mappers em `src/infra/mappers/`:
+  - `ExpenseMapper.toDomain(raw)` — converte `amount` de centavos (`number`) para `number` em reais (float)
+  - `ExpenseMapper.toSummary(raw)` — converte `{ total, paid, pending }` de centavos para reais
+  - `CategoryMapper.toDomain(raw)`
+
+- [ ] **2.3 [IMPL]** Criar os Gateways em `src/infra/gateways/`:
+  - `ExpenseGateway` — métodos `list()`, `getSummary()`, `create()`, `updateStatus()`, `remove()`
+  - `CategoryGateway` — método `list()`
+
+---
+
+## Fase 3 — Camada de Aplicação (Custom Hooks Orquestradores)
+
+> Orquestra estado, efeitos colaterais e comunicação com a infra.
+> A `presentation` só consome o que esses hooks expõem.
+
+- [ ] **3.1 [IMPL]** Criar `src/application/hooks/useExpenses.ts`:
+  - Estado: `expenses`, `summary`, `isLoading`, `error`
+  - Estado de filtro: `currentDate` (month/year) — alimenta o `MonthSelector`
+  - Handlers: `goToPreviousMonth`, `goToNextMonth`
+  - Dispara `GET /expenses` e `GET /expenses/summary` reativamente ao filtro de mês
+
+- [ ] **3.2 [IMPL]** Criar hooks de mutação em `src/application/hooks/`:
+  - `useCreateExpense` — encapsula `POST /expenses` com estado `isSubmitting`
+  - `useUpdateExpenseStatus` — encapsula `PATCH /expenses/:id/status`
+  - `useDeleteExpense` — encapsula `DELETE /expenses/:id`
+
+---
+
+## Fase 4 — Refatoração da Apresentação (Conectar a UI)
+
+> **Regra:** zero alteração de estilização. Apenas substituição de mocks por dados reais.
+
+- [ ] **4.1 [IMPL]** Refatorar `src/presentation/pages/expenses/ExpensesPage.tsx`:
+  - Remover `mockExpenses` e os valores hardcoded dos cards de sumário
+  - Consumir `useExpenses` para obter `expenses`, `summary`, `currentDate`, e os handlers de navegação
+  - Alimentar `<ExpensesTable>` e os `<Card>` de sumário com dados reais
+  - Conectar `useDeleteExpense` ao `onRemove` da tabela
+
+---
+
+## Legenda
+
+| Marcador       | Significado                              |
+|----------------|------------------------------------------|
+| `[ ]`          | Pendente — aguarda autorização           |
+| `[~]`          | Em progresso                             |
+| `[x]`          | Concluído e revisado                     |
+| `[IMPL]`       | Tarefa de implementação                  |
+| `[TEST/IMPL]`  | Implementação acompanhada de testes      |
