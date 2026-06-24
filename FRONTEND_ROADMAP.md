@@ -49,16 +49,16 @@
 
 > Isola todos os detalhes de rede. A camada `presentation` nunca importa Axios.
 
-- [ ] **2.1 [IMPL]** Criar `src/infra/http/api-client.ts`:
-  - Instância Axios com `baseURL` configurável via variável de ambiente
-  - Interceptors de request/response para tratamento centralizado de erros
+- [x] **2.1 [IMPL]** Criar `src/infra/http/api-client.ts`:
+  - Instância Axios com `baseURL` configurável via variável de ambiente (`VITE_API_BASE_URL`, default `/api`)
+  - Interceptor de response para normalizar erros da API em `Error` padrão
 
-- [ ] **2.2 [IMPL]** Criar os Mappers em `src/infra/mappers/`:
-  - `ExpenseMapper.toDomain(raw)` — converte `amount` de centavos (`number`) para `number` em reais (float)
+- [x] **2.2 [IMPL]** Criar os Mappers em `src/infra/mappers/`:
+  - `ExpenseMapper.toDomain(raw)` — converte `amount` de centavos para reais (float)
   - `ExpenseMapper.toSummary(raw)` — converte `{ total, paid, pending }` de centavos para reais
   - `CategoryMapper.toDomain(raw)`
 
-- [ ] **2.3 [IMPL]** Criar os Gateways em `src/infra/gateways/`:
+- [x] **2.3 [IMPL]** Criar os Gateways em `src/infra/gateways/`:
   - `ExpenseGateway` — métodos `list()`, `getSummary()`, `create()`, `updateStatus()`, `remove()`
   - `CategoryGateway` — método `list()`
 
