@@ -120,12 +120,12 @@ const EmptyState = styled.div`
 
 interface ExpenseItem {
   id: string;
-  amount: number; 
+  amount: number;  // reais (float) — já convertido pelo mapper
   date: string;
-  description?: string;
+  description: string | null;
   status: 'PAID' | 'PENDING';
-  currentInstallment?: number;
-  totalInstallments?: number;
+  currentInstallment: number | null;
+  totalInstallments: number | null;
 }
 
 interface ExpensesTableProps {
@@ -135,12 +135,12 @@ interface ExpensesTableProps {
 }
 
 export function ExpensesTable({ expenses, onEdit, onRemove }: ExpensesTableProps) {
-  
-  const formatCurrency = (cents: number): string => {
+
+  const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
       currency: 'BRL',
-    }).format(cents / 100)
+    }).format(value)
   }
 
   const formatDate = (dateString: string): string => {
