@@ -5,7 +5,7 @@ export const CategoryMapper = {
   toDomain(raw: CategoryApiShape): Category {
     return {
       id: raw.id,
-      name: raw.name,
+      description: raw.description,
     }
   },
 }
