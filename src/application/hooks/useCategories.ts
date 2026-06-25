@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { Category } from '@/domain/models'
 import { CategoryGateway } from '@/infra/gateways'
@@ -6,6 +6,7 @@ import { CategoryGateway } from '@/infra/gateways'
 export interface UseCategoriesReturn {
   categories: Category[]
   isLoading: boolean
+  addCategory: (category: Category) => void
 }
 
 export function useCategories(): UseCategoriesReturn {
@@ -19,5 +20,9 @@ export function useCategories(): UseCategoriesReturn {
       .finally(() => setIsLoading(false))
   }, [])
 
-  return { categories, isLoading }
+  const addCategory = useCallback((category: Category) => {
+    setCategories(prev => [...prev, category])
+  }, [])
+
+  return { categories, isLoading, addCategory }
 }
