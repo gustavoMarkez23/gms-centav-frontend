@@ -1,3 +1,5 @@
+export type { UseCategoriesReturn } from './useCategories'
+export { useCategories } from './useCategories'
 export type { UseCreateExpenseReturn } from './useCreateExpense'
 export { useCreateExpense } from './useCreateExpense'
 export type { UseDeleteExpenseReturn } from './useDeleteExpense'
