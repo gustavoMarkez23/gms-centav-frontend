@@ -2,13 +2,13 @@
 
 export interface CategoryApiShape {
   id: string
-  name: string
+  description: string
 }
 
 // --- Requests ---
 
 export interface CreateCategoryRequest {
-  name: string
+  description: string
 }
 
 // --- Responses ---
