@@ -34,8 +34,8 @@ export interface GetExpensesRequest {
 }
 
 export interface GetExpensesSummaryRequest {
-  month: number   // 1-12
-  year: number
+  startDate: string   // 1-12
+  endDate: string
 }
 
 export interface CreateExpenseRequest {

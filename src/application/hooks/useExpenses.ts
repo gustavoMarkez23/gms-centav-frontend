@@ -44,14 +44,15 @@ export function useExpenses(): UseExpensesReturn {
     let cancelled = false
 
     const { startDate, endDate } = getMonthBounds(currentDate)
-    const month = currentDate.getMonth() + 1
-    const year = currentDate.getFullYear()
 
     Promise.all([
       ExpenseGateway.list({ startDate, endDate }),
-      ExpenseGateway.getSummary({ month, year }),
+      ExpenseGateway.getSummary({ startDate, endDate }),
     ])
-      .then(([expensesResult, summaryResult]) => {
+      .then(([
+        expensesResult, 
+        summaryResult,
+      ]) => {
         if (!cancelled) {
           setExpenses(expensesResult.data)
           setSummary(summaryResult)
