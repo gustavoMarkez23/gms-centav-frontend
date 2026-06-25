@@ -1,4 +1,5 @@
-import { type ChangeEvent, type FormEvent, useState } from 'react'
+import { Plus } from 'lucide-react'
+import { type ChangeEvent, useState } from 'react'
 import styled from 'styled-components'
 
 import { useCategories, useCreateExpense } from '@/application/hooks'
@@ -9,6 +10,8 @@ import {
 } from '@/domain/validators/expense.validators'
 import { ExpenseMapper } from '@/infra/mappers'
 import { Modal } from '@/presentation/components/common/Modal'
+
+import { CreateCategoryModal } from './CreateCategoryModal'
 
 // --- Helpers ---
 
@@ -207,6 +210,32 @@ const BtnSubmit = styled.button`
   &:disabled { opacity: 0.55; cursor: not-allowed; }
 `
 
+const FieldHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+`
+
+const BtnAddCategory = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #00b8d4;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: opacity 0.15s;
+
+  &:hover { opacity: 0.7; }
+
+  svg { width: 0.65rem; height: 0.65rem; }
+`
+
 // --- FormContent (componente interno) ---
 // Monta do zero a cada abertura do modal — estado sempre começa limpo,
 // sem precisar de useEffect para reset.
@@ -222,8 +251,9 @@ function FormContent({ onClose, onSuccess }: FormContentProps) {
     date: getTodayString(),
   })
   const [errors, setErrors] = useState<FormErrors>({})
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
 
-  const { categories } = useCategories()
+  const { categories, addCategory } = useCategories()
   const { createExpense, isSubmitting } = useCreateExpense(() => {
     onSuccess()
     onClose()
@@ -238,7 +268,7 @@ function FormContent({ onClose, onSuccess }: FormContentProps) {
       if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
     }
 
-  const handleSubmit = async(e: FormEvent) => {
+  const handleSubmit = async(e: { preventDefault(): void }) => {
     e.preventDefault()
     const result = validateCreateExpenseForm(form)
     if (!result.valid) {
@@ -249,123 +279,142 @@ function FormContent({ onClose, onSuccess }: FormContentProps) {
   }
 
   return (
-    <Form onSubmit={(e) => { void handleSubmit(e) }} noValidate>
+    <>
+      <Form onSubmit={(e) => { void handleSubmit(e) }} noValidate>
 
-      <Field>
-        <Label htmlFor="description">Descrição (opcional)</Label>
-        <Input
-          id="description"
-          type="text"
-          placeholder="Ex: Aluguel, Mercado, Netflix..."
-          value={form.description}
-          onChange={set('description')}
-          maxLength={200}
-        />
-      </Field>
-
-      <Row $cols={2}>
         <Field>
-          <Label htmlFor="amount">Valor (R$)</Label>
+          <Label htmlFor="description">Descrição (opcional)</Label>
           <Input
-            id="amount"
+            id="description"
             type="text"
-            inputMode="decimal"
-            placeholder="0,00"
-            value={form.amount}
-            onChange={set('amount')}
+            placeholder="Ex: Aluguel, Mercado, Netflix..."
+            value={form.description}
+            onChange={set('description')}
+            maxLength={200}
           />
-          {errors.amount && <ErrorText>{errors.amount}</ErrorText>}
+        </Field>
+
+        <Row $cols={2}>
+          <Field>
+            <Label htmlFor="amount">Valor (R$)</Label>
+            <Input
+              id="amount"
+              type="text"
+              inputMode="decimal"
+              placeholder="0,00"
+              value={form.amount}
+              onChange={set('amount')}
+            />
+            {errors.amount && <ErrorText>{errors.amount}</ErrorText>}
+          </Field>
+
+          <Field>
+            <Label htmlFor="date">Data</Label>
+            <Input
+              id="date"
+              type="date"
+              value={form.date}
+              onChange={set('date')}
+            />
+            {errors.date && <ErrorText>{errors.date}</ErrorText>}
+          </Field>
+        </Row>
+
+        <Field>
+          <FieldHeader>
+            <Label htmlFor="category">Categoria</Label>
+            <BtnAddCategory
+              type="button"
+              onClick={() => setIsCategoryModalOpen(true)}
+            >
+              <Plus /> Nova
+            </BtnAddCategory>
+          </FieldHeader>
+          <Select
+            id="category"
+            value={form.categoryId}
+            onChange={set('categoryId')}
+          >
+            <option value="">Sem categoria</option>
+            {categories.map(cat => (
+              <option key={cat.id} value={cat.id}>{cat.description}</option>
+            ))}
+          </Select>
         </Field>
 
         <Field>
-          <Label htmlFor="date">Data</Label>
-          <Input
-            id="date"
-            type="date"
-            value={form.date}
-            onChange={set('date')}
-          />
-          {errors.date && <ErrorText>{errors.date}</ErrorText>}
-        </Field>
-      </Row>
-
-      <Field>
-        <Label htmlFor="category">Categoria</Label>
-        <Select
-          id="category"
-          value={form.categoryId}
-          onChange={set('categoryId')}
-        >
-          <option value="">Sem categoria</option>
-          {categories.map(cat => (
-            <option key={cat.id} value={cat.id}>{cat.name}</option>
-          ))}
-        </Select>
-      </Field>
-
-      <Field>
-        <Label>Status</Label>
-        <StatusToggle>
-          <StatusButton
-            type="button"
-            $active={form.status === 'PENDING'}
-            $variant="pending"
-            onClick={() => setForm(prev => ({ ...prev, status: 'PENDING' }))}
-          >
+          <Label>Status</Label>
+          <StatusToggle>
+            <StatusButton
+              type="button"
+              $active={form.status === 'PENDING'}
+              $variant="pending"
+              onClick={() => setForm(prev => ({ ...prev, status: 'PENDING' }))}
+            >
               Pendente
-          </StatusButton>
-          <StatusButton
-            type="button"
-            $active={form.status === 'PAID'}
-            $variant="paid"
-            onClick={() => setForm(prev => ({ ...prev, status: 'PAID' }))}
-          >
+            </StatusButton>
+            <StatusButton
+              type="button"
+              $active={form.status === 'PAID'}
+              $variant="paid"
+              onClick={() => setForm(prev => ({ ...prev, status: 'PAID' }))}
+            >
               Pago
-          </StatusButton>
-        </StatusToggle>
-      </Field>
-
-      <Divider />
-
-      <Field>
-        <CheckboxRow>
-          <Checkbox
-            type="checkbox"
-            checked={form.isInstallment}
-            onChange={set('isInstallment')}
-          />
-            Esta despesa é parcelada?
-        </CheckboxRow>
-      </Field>
-
-      {form.isInstallment && (
-        <Field>
-          <Label htmlFor="totalInstallments">Quantidade de Parcelas</Label>
-          <Input
-            id="totalInstallments"
-            type="number"
-            min={2}
-            max={360}
-            placeholder="Ex: 12"
-            value={form.totalInstallments}
-            onChange={set('totalInstallments')}
-          />
-          {errors.totalInstallments && (
-            <ErrorText>{errors.totalInstallments}</ErrorText>
-          )}
+            </StatusButton>
+          </StatusToggle>
         </Field>
-      )}
 
-      <Actions>
-        <BtnCancel type="button" onClick={onClose}>
+        <Divider />
+
+        <Field>
+          <CheckboxRow>
+            <Checkbox
+              type="checkbox"
+              checked={form.isInstallment}
+              onChange={set('isInstallment')}
+            />
+            Esta despesa é parcelada?
+          </CheckboxRow>
+        </Field>
+
+        {form.isInstallment && (
+          <Field>
+            <Label htmlFor="totalInstallments">Quantidade de Parcelas</Label>
+            <Input
+              id="totalInstallments"
+              type="number"
+              min={2}
+              max={360}
+              placeholder="Ex: 12"
+              value={form.totalInstallments}
+              onChange={set('totalInstallments')}
+            />
+            {errors.totalInstallments && (
+              <ErrorText>{errors.totalInstallments}</ErrorText>
+            )}
+          </Field>
+        )}
+
+        <Actions>
+          <BtnCancel type="button" onClick={onClose}>
             Cancelar
-        </BtnCancel>
-        <BtnSubmit type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Salvando...' : 'Salvar Despesa'}
-        </BtnSubmit>
-      </Actions>
+          </BtnCancel>
+          <BtnSubmit type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Salvando...' : 'Salvar Despesa'}
+          </BtnSubmit>
+        </Actions>
 
-    </Form>
+      </Form>
+      <CreateCategoryModal
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        onSuccess={(newCategory) => {
+          addCategory(newCategory)
+          setForm(prev => ({ ...prev, categoryId: newCategory.id }))
+          setIsCategoryModalOpen(false)
+        }}
+      />
+    </>
   )
 }
 
