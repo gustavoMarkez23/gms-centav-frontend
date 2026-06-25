@@ -37,7 +37,7 @@ const BtnNewExpense = styled.button`
   cursor: pointer;
   transition: background 0.15s;
 
-  &:hover { background: #1e293b; }
+  &:hover { background: #241E9F; }
 
   &::before {
     content: '+';
