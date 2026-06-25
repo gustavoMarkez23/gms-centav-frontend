@@ -26,3 +26,4 @@ dist-ssr
 .husky
 iilex-frontend.tar.gz
 docker-compose.yaml
+.env
