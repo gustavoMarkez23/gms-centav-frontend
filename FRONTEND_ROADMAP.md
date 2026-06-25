@@ -127,6 +127,10 @@
   - Erros por campo via `validateCreateExpenseForm`; form reseta ao abrir
   - Botão desabilitado durante `isSubmitting`
 
+- [x] **5.6 [IMPL]** Botão "+ Nova" de categoria integrado ao formulário de despesa:
+  - [x] Visual: cabeçalho do campo Categoria com botão "+ Nova" que abre `CreateCategoryModal`
+  - [x] Lógica: `useCreateCategory` → `POST /categories` + atualização otimista do Select + pré-seleção automática da categoria criada
+
 - [x] **5.5 [IMPL]** Conectar o modal à `ExpensesPage.tsx`:
   - Botão "Nova Despesa" na barra de controle (ao lado do MonthSelector)
   - `onSuccess={refetch}` — ao salvar, lista e sumário re-carregam automaticamente
