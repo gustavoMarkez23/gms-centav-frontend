@@ -1,5 +1,6 @@
 import type { ExpenseApiShape, ExpenseSummaryApiShape } from '@/domain/contracts'
 import type { Expense, ExpenseSummary } from '@/domain/models'
+import type { CreateExpenseFormData } from '@/domain/validators/expense.validators'
 
 export const ExpenseMapper = {
   toDomain(raw: ExpenseApiShape): Expense {
@@ -25,6 +26,19 @@ export const ExpenseMapper = {
       total: raw.total / 100,
       paid: raw.paid / 100,
       pending: raw.pending / 100,
+    }
+  },
+
+  fromForm(data: CreateExpenseFormData) {
+    const amount = Math.round(parseFloat(data.amount.replace(',', '.')) * 100)
+    return {
+      amount,
+      date: data.date,
+      status: data.status,
+      ...(data.description.trim() ? { description: data.description.trim() } : {}),
+      ...(data.categoryId         ? { categoryId: data.categoryId }          : {}),
+      ...(data.isInstallment      ? { totalInstallments: parseInt(data.totalInstallments, 10) } : {}),
+      ...(data.status === 'PAID'  ? { paidAt: new Date().toISOString() }     : {}),
     }
   },
 }
