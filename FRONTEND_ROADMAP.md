@@ -88,11 +88,12 @@
 
 > **Regra:** zero alteração de estilização. Apenas substituição de mocks por dados reais.
 
-- [ ] **4.1 [IMPL]** Refatorar `src/presentation/pages/expenses/ExpensesPage.tsx`:
-  - Remover `mockExpenses` e os valores hardcoded dos cards de sumário
-  - Consumir `useExpenses` para obter `expenses`, `summary`, `currentDate`, e os handlers de navegação
-  - Alimentar `<ExpensesTable>` e os `<Card>` de sumário com dados reais
-  - Conectar `useDeleteExpense` ao `onRemove` da tabela
+- [x] **4.1 [IMPL]** Refatorar `src/presentation/pages/expenses/ExpensesPage.tsx`:
+  - Removido `mockExpenses` e todos os valores hardcoded
+  - Consumindo `useExpenses` para `expenses`, `summary`, `currentDate` e handlers de navegação
+  - Cards de sumário alimentados com `summary.total`, `summary.paid`, `summary.pending` em tempo real
+  - `useDeleteExpense(refetch)` conectado ao `onRemove` da tabela — ao deletar, lista e sumário re-carregam
+  - Corrigido `ExpensesTable`: removido `/ 100` de `formatCurrency` (conversão feita pelo mapper) e alinhado interface `ExpenseItem` ao tipo `Expense` do domínio
 
 ---
 
