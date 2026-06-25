@@ -97,6 +97,42 @@
 
 ---
 
+## Fase 5 — Modal de Cadastro de Despesa
+
+> Segue a mesma ordem de camadas: Domínio → Infra → Apresentação.
+> O `Modal.tsx` genérico é independente do domínio e pode ser revisado isoladamente.
+
+- [x] **5.1 [IMPL]** Criar `src/presentation/components/common/Modal.tsx`:
+  - Componente genérico, agnóstico a conteúdo (`children`)
+  - Fecha ao clicar no backdrop ou pressionar ESC
+  - Desktop: dialog centralizado (max-width 520px, animação scale-in)
+  - Mobile: bottom-sheet (desliza de baixo, drag handle visual)
+  - Gerencia `overflow: hidden` no `body` e restaura foco ao fechar
+
+- [x] **5.2 [IMPL]** Criar validadores de domínio em `src/domain/validators/expense.validators.ts`:
+  - `validateCreateExpenseForm(data)` — regras puras, sem dependência de framework
+  - Regra de parcelamento: `totalInstallments ≥ 2` se `isInstallment === true`, máx 360
+  - Retorna `{ valid: boolean; errors: FormErrors }`
+
+- [x] **5.3 [IMPL]** Adicionar `ExpenseMapper.fromForm()` em `src/infra/mappers/expense.mapper.ts`:
+  - Converte valor do formulário (`"15,20"` ou `"15.20"`) → inteiro em centavos (`1520`)
+  - Data já vem no formato `'YYYY-MM-DD'` do input nativo
+  - Se `status === 'PAID'` → inclui `paidAt: new Date().toISOString()`
+
+- [x] **5.4 [IMPL]** Criar `src/presentation/components/expenses/CreateExpenseModal.tsx`:
+  - Consome `Modal` genérico via Portal
+  - Criado `useCategories` em `src/application/hooks/` para popular o Select
+  - Campos: Descrição, Valor (R$), Data, Categoria, Status (toggle Pago/Pendente)
+  - Checkbox "Esta despesa é parcelada?" com campo numérico condicional
+  - Erros por campo via `validateCreateExpenseForm`; form reseta ao abrir
+  - Botão desabilitado durante `isSubmitting`
+
+- [x] **5.5 [IMPL]** Conectar o modal à `ExpensesPage.tsx`:
+  - Botão "Nova Despesa" na barra de controle (ao lado do MonthSelector)
+  - `onSuccess={refetch}` — ao salvar, lista e sumário re-carregam automaticamente
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
