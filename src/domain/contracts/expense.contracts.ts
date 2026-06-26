@@ -8,7 +8,8 @@ export interface ExpenseApiShape {
   date: string            // 'YYYY-MM-DD'
   status: ExpenseStatus
   description: string | null
-  category: { id: string; name: string } | null
+  category: string | null
+  categoryId: string | null
   currentInstallment: number | null
   totalInstallments: number | null
   installmentGroupId: string | null
