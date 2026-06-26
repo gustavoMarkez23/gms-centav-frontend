@@ -137,6 +137,24 @@
 
 ---
 
+## Fase 6 — Evolução Visual da Listagem de Despesas
+
+> Layout estilo "extrato bancário" com agrupamento por data, responsividade mobile-first e badge de status interativo.
+> Paleta e identidade visual estritamente preservadas.
+
+- [x] **6.1 [IMPL]** Criar `src/domain/utils/groupExpensesByDate.ts`:
+  - Função pura `groupExpensesByDate(expenses: Expense[]): ExpenseGroup[]`
+  - Agrupa a lista linear por `date` (YYYY-MM-DD), ordena decrescente
+  - Cada grupo: `{ date: string; expenses: Expense[]; dayTotal: number }` — soma dos valores do dia em reais
+
+- [x] **6.2 [IMPL]** Substituir tabela por blocos diários em `ExpensesPage.tsx`:
+  - Cabeçalho por grupo: data formatada (ex: "25/06/2026") + soma do dia alinhada à direita
+  - Cada linha: badge/nome de categoria, descrição, badge de status interativo, valor, ações
+  - Badge de status é botão clicável — alternância visual otimista imediata (sem API ainda)
+  - Layout 100% responsivo (Mobile-First): em telas menores, linha vira layout vertical compacto
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
