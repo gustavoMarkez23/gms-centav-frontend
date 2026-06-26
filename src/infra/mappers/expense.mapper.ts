@@ -10,7 +10,10 @@ export const ExpenseMapper = {
       date: raw.date,
       status: raw.status,
       description: raw.description,
-      category: raw.category,
+      category: {
+        description: raw.category ?? '',
+        id: raw.categoryId ?? '',
+      },
       currentInstallment: raw.currentInstallment,
       totalInstallments: raw.totalInstallments,
       installmentGroupId: raw.installmentGroupId,
