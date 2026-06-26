@@ -5,7 +5,7 @@ import { useDeleteExpense, useExpenses } from '@/application/hooks'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
 import { Card } from '@/presentation/components/Sidebar/ui/Card'
 import { Grid } from '@/presentation/components/Sidebar/ui/Grid'
-import { ExpensesTable } from '@/presentation/components/ui/ExpensesTable'
+import { ExpensesList } from '@/presentation/components/ui/ExpensesList'
 import { MonthSelector } from '@/presentation/components/ui/MonthSelector'
 import { AppLayout } from '@/presentation/layouts/AppLayout'
 
@@ -109,7 +109,7 @@ const ExpensesPage = () => {
         </BtnNewExpense>
       </SectionControl>
 
-      <ExpensesTable
+      <ExpensesList
         expenses={isLoading ? [] : expenses}
         onEdit={handleEdit}
         onRemove={handleRemove}
