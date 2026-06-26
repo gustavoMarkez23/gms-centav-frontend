@@ -153,6 +153,14 @@
   - Badge de status é botão clicável — alternância visual otimista imediata (sem API ainda)
   - Layout 100% responsivo (Mobile-First): em telas menores, linha vira layout vertical compacto
 
+- [x] **6.3 [IMPL]** UX de ações no mobile — `ChevronRight` + `MobileExpenseActionsModal`:
+  - Botões de editar/remover ocultos em mobile para evitar cliques acidentais
+  - Ícone `ChevronRight` (lucide) na extrema direita de cada linha — único gatilho de ações no mobile
+  - Toque no chevron abre `MobileExpenseActionsModal`, que reutiliza o `Modal.tsx` genérico
+  - Modal exibe duas opções espaçadas ("Editar Lançamento" e "Excluir Lançamento") com ícones
+  - Estado `mobileActionExpense: Expense | null` gerenciado no nível do `ExpensesList`
+  - ESC e clique no backdrop fecham o modal (comportamento herdado do `Modal` genérico)
+
 ---
 
 ## Legenda
