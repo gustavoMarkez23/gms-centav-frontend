@@ -1,9 +1,10 @@
-import { CheckCircle2, Circle, Heart, HelpCircle, Lightbulb, Pencil, ShoppingBag, Trash2, Tv, Utensils } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Circle, Heart, HelpCircle, Lightbulb, Pencil, ShoppingBag, Trash2, Tv, Utensils } from 'lucide-react'
 import { useState } from 'react'
 import styled from 'styled-components'
 
 import type { Expense, ExpenseStatus } from '@/domain/models'
 import { groupExpensesByDate } from '@/domain/utils'
+import { Modal } from '@/presentation/components/common/Modal'
 
 // --- Helpers ---
 
@@ -280,21 +281,80 @@ const ActionButton = styled.button<{ $variant?: 'danger' | 'default' }>`
   }
 `
 
+const ChevronMobileBtn = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:active { color: #2f27ce; }
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  @media (min-width: 640px) {
+    display: none;
+  }
+`
+
+const MobileActionOption = styled.button<{ $variant?: 'danger' }>`
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 18px 0;
+  border: none;
+  border-bottom: 1px solid #f1f5f9;
+  background: transparent;
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: ${({ $variant }) => ($variant === 'danger' ? '#ef4444' : '#0f172a')};
+  text-align: left;
+  transition: background 0.15s;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  &:active {
+    background: ${({ $variant }) => ($variant === 'danger' ? '#fef2f2' : '#f8fafc')};
+  }
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    color: ${({ $variant }) => ($variant === 'danger' ? '#ef4444' : '#64748b')};
+  }
+`
+
 // --- Row component ---
 
 interface ExpenseRowProps {
   expense: Expense
   onEdit: (id: string) => void
   onRemove: (id: string) => void
+  onMobileAction: (expense: Expense) => void
   onToggleStatus?: (id: string, newStatus: ExpenseStatus) => void
 }
 
-function ExpenseRow({ expense, onEdit, onRemove, onToggleStatus }: ExpenseRowProps) {
+function ExpenseRow({ expense, onEdit, onRemove, onMobileAction, onToggleStatus }: ExpenseRowProps) {
   const [status, setStatus] = useState<ExpenseStatus>(expense.status)
   const isPaid = status === 'PAID'
 
   const handleToggleStatus = (e: React.MouseEvent) => {
-    e.stopPropagation() 
+    e.stopPropagation()
     const next: ExpenseStatus = status === 'PAID' ? 'PENDING' : 'PAID'
     setStatus(next)
     onToggleStatus?.(expense.id, next)
@@ -311,7 +371,6 @@ function ExpenseRow({ expense, onEdit, onRemove, onToggleStatus }: ExpenseRowPro
             <DescriptionText>
               {expense.description ?? 'Sem descrição'}
             </DescriptionText>
-            {/* O valor renderiza aqui apenas no Mobile */}
             <AmountCell className="show-on-mobile-only" style={{ display: 'block' }}>
               {formatCurrency(expense.amount)}
             </AmountCell>
@@ -329,7 +388,6 @@ function ExpenseRow({ expense, onEdit, onRemove, onToggleStatus }: ExpenseRowPro
         </InfoBlock>
       </LeftSection>
 
-      {/* O valor renderiza aqui apenas no Desktop */}
       <AmountCell className="hide-on-mobile" style={{ display: 'none' }}>
         {formatCurrency(expense.amount)}
       </AmountCell>
@@ -352,8 +410,46 @@ function ExpenseRow({ expense, onEdit, onRemove, onToggleStatus }: ExpenseRowPro
             <Trash2 />
           </ActionButton>
         </ActionCell>
+
+        <ChevronMobileBtn
+          onClick={() => onMobileAction(expense)}
+          aria-label="Ações do lançamento"
+        >
+          <ChevronRight />
+        </ChevronMobileBtn>
       </MobileActionRow>
     </RowWrapper>
+  )
+}
+
+interface MobileActionsModalProps {
+  expense: Expense | null
+  onClose: () => void
+  onEdit: (id: string) => void
+  onRemove: (id: string) => void
+}
+
+function MobileExpenseActionsModal({ expense, onClose, onEdit, onRemove }: MobileActionsModalProps) {
+  return (
+    <Modal
+      isOpen={!!expense}
+      onClose={onClose}
+      title={expense?.description ?? 'Lançamento'}
+    >
+      <MobileActionOption
+        onClick={() => { if (expense) { onEdit(expense.id); onClose() } }}
+      >
+        <Pencil />
+        Editar Lançamento
+      </MobileActionOption>
+      <MobileActionOption
+        $variant="danger"
+        onClick={() => { if (expense) { onRemove(expense.id); onClose() } }}
+      >
+        <Trash2 />
+        Excluir Lançamento
+      </MobileActionOption>
+    </Modal>
   )
 }
 
@@ -377,6 +473,8 @@ interface ExpensesListProps {
 }
 
 export function ExpensesList({ expenses, onEdit, onRemove, onToggleStatus }: ExpensesListProps) {
+  const [mobileActionExpense, setMobileActionExpense] = useState<Expense | null>(null)
+
   if (expenses.length === 0) {
     return (
       <EmptyState>Nenhum lançamento encontrado para este período.</EmptyState>
@@ -400,12 +498,19 @@ export function ExpensesList({ expenses, onEdit, onRemove, onToggleStatus }: Exp
                 expense={expense}
                 onEdit={onEdit}
                 onRemove={onRemove}
+                onMobileAction={setMobileActionExpense}
                 onToggleStatus={onToggleStatus}
               />
             ))}
           </DayCard>
         ))}
       </Wrapper>
+      <MobileExpenseActionsModal
+        expense={mobileActionExpense}
+        onClose={() => setMobileActionExpense(null)}
+        onEdit={onEdit}
+        onRemove={onRemove}
+      />
     </ResponsiveStyles>
   )
 }
