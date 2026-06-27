@@ -1,50 +1,204 @@
+import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import styled from 'styled-components'
 
 import { useDeleteExpense, useExpenses } from '@/application/hooks'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
-import { Card } from '@/presentation/components/Sidebar/ui/Card'
-import { Grid } from '@/presentation/components/Sidebar/ui/Grid'
 import { ExpensesList } from '@/presentation/components/ui/ExpensesList'
 import { MonthSelector } from '@/presentation/components/ui/MonthSelector'
 import { AppLayout } from '@/presentation/layouts/AppLayout'
 
-const PageHeader = styled.div`
+// --- Summary Card ---
+
+// const PageHeader = styled.div`
+//   display: none;
+  
+//   /* @media (min-width: 768px) {
+//   } */
+//   @media (min-width: 1120px) {
+//     display: flex;
+//     align-items: center;
+//     justify-content: space-between;
+//     margin-bottom: 0;
+//   }
+// `
+
+const SummaryCardWrapper = styled.div`
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #f1f5f9;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+  }
 `
+
+const TotalBlock = styled.div`
+  padding: 24px;
+  border-bottom: 1px solid #f1f5f9;
+
+  @media (min-width: 768px) {
+    flex: 1;
+    border-bottom: none;
+    border-right: 1px solid #f1f5f9;
+  }
+`
+
+/*
+ * display: contents dissolve o elemento no layout flex do pai no desktop,
+ * fazendo PaidBlock e PendingBlock participarem diretamente da linha horizontal.
+ */
+const SubSummaryRow = styled.div`
+  display: flex;
+
+  @media (min-width: 768px) {
+    display: contents;
+  }
+`
+
+const SubBlock = styled.div`
+  flex: 1;
+  padding: 16px 24px;
+
+  &:first-child {
+    border-right: 1px solid #f1f5f9;
+  }
+
+  @media (min-width: 768px) {
+    padding: 24px;
+    border-right: 1px solid #f1f5f9;
+
+    &:last-child {
+      border-right: none;
+    }
+  }
+`
+
+const SummaryLabel = styled.span`
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: #94a3b8;
+  margin-bottom: 8px;
+`
+
+const SummaryValue = styled.strong<{ $lg?: boolean }>`
+  display: block;
+  font-family: 'Sora', sans-serif;
+  font-weight: 700;
+  color: #0f172a;
+  font-size: ${({ $lg }) => ($lg ? '1.65rem' : '1.1rem')};
+  line-height: 1.2;
+`
+
+const SummaryHint = styled.span`
+  display: block;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  margin-top: 4px;
+`
+
+// --- Section control ---
 
 const SectionControl = styled.div`
   display: flex;
+  align-items: center;
   justify-content: space-between;
   margin: 32px 0 24px;
 `
 
+/*
+ * No mobile o botão some e o MonthSelector deve ocupar 100% da linha.
+ * O wrapper cresce com flex: 1 e força o SelectorWrapper interno a expandir.
+ */
+const SelectorStretch = styled.div`
+  @media (max-width: 767px) {
+    flex: 1;
+    display: flex;
+
+    > * {
+      flex: 1;
+      justify-content: space-between;
+      border-radius: 12px;
+    }
+  }
+`
+
 const BtnNewExpense = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
+  display: none;
+
+  @media (min-width: 768px) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: #2f27ce;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Sora', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover {
+      background: #241e9f;
+    }
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+`
+
+// --- FAB ---
+
+const FAB = styled.button`
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 50;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
   background: #2f27ce;
   color: #ffffff;
   border: none;
-  border-radius: 10px;
-  font-family: 'Sora', sans-serif;
-  font-size: 0.875rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: background 0.15s;
+  box-shadow: 0 4px 20px rgba(47, 39, 206, 0.4);
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
-  &:hover { background: #241E9F; }
+  &:hover {
+    background: #241e9f;
+    box-shadow: 0 6px 24px rgba(47, 39, 206, 0.5);
+  }
 
-  &::before {
-    content: '+';
-    font-size: 1.1rem;
-    line-height: 1;
+  &:active {
+    transform: scale(0.95);
+  }
+
+  svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  @media (min-width: 768px) {
+    display: none;
   }
 `
+
+// --- Utilities ---
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', {
@@ -52,6 +206,8 @@ function formatCurrency(value: number): string {
     currency: 'BRL',
   }).format(value)
 }
+
+// --- Page ---
 
 const ExpensesPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -78,33 +234,33 @@ const ExpensesPage = () => {
 
   return (
     <AppLayout>
-      <PageHeader>
-        <Grid $columns={3} style={{ flex: 1 }}>
-          <Card>
-            <h3>Total</h3>
-            <strong>{formatCurrency(summary.total)}</strong>
-            <p>Total mapeado no periodo</p>
-          </Card>
-          <Card>
-            <h3>Pago</h3>
-            <strong>{formatCurrency(summary.paid)}</strong>
-            <p>Valor já quitado</p>
-          </Card>
-          <Card>
-            <h3>Pendente</h3>
-            <strong>{formatCurrency(summary.pending)}</strong>
-            <p>Valor em aberto</p>
-          </Card>
-        </Grid>
-      </PageHeader>
-
+      <SummaryCardWrapper>
+        <TotalBlock>
+          <SummaryLabel>Total</SummaryLabel>
+          <SummaryValue $lg>{formatCurrency(summary.total)}</SummaryValue>
+          <SummaryHint>Total mapeado no período</SummaryHint>
+        </TotalBlock>
+        <SubSummaryRow>
+          <SubBlock>
+            <SummaryLabel>Pago</SummaryLabel>
+            <SummaryValue>{formatCurrency(summary.paid)}</SummaryValue>
+          </SubBlock>
+          <SubBlock>
+            <SummaryLabel>Pendente</SummaryLabel>
+            <SummaryValue>{formatCurrency(summary.pending)}</SummaryValue>
+          </SubBlock>
+        </SubSummaryRow>
+      </SummaryCardWrapper>
       <SectionControl>
-        <MonthSelector
-          currentDate={currentDate}
-          onPreviousMonth={goToPreviousMonth}
-          onNextMonth={goToNextMonth}
-        />
+        <SelectorStretch>
+          <MonthSelector
+            currentDate={currentDate}
+            onPreviousMonth={goToPreviousMonth}
+            onNextMonth={goToNextMonth}
+          />
+        </SelectorStretch>
         <BtnNewExpense onClick={() => setIsModalOpen(true)}>
+          <Plus />
           Nova Despesa
         </BtnNewExpense>
       </SectionControl>
@@ -114,6 +270,10 @@ const ExpensesPage = () => {
         onEdit={handleEdit}
         onRemove={handleRemove}
       />
+
+      <FAB onClick={() => setIsModalOpen(true)} aria-label="Nova despesa">
+        <Plus />
+      </FAB>
 
       <CreateExpenseModal
         isOpen={isModalOpen}

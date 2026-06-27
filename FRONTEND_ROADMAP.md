@@ -163,6 +163,29 @@
 
 ---
 
+## Fase 7 — Refatoração Mobile do Topo da Página de Despesas
+
+> Experiência mobile limpa e moderna: sumário unificado e FAB substituem os elementos de topo fragmentados.
+> Zero alteração na lógica de negócio ou na camada de dados.
+
+- [x] **7.1 [IMPL]** `SummaryCard` unificado em `ExpensesPage.tsx`:
+  - Substituídos os 3 cards brancos independentes (`Grid` + `Card`) por um único `SummaryCardWrapper`
+  - **Mobile:** layout em coluna — `TotalBlock` (linha inteira, valor em destaque `1.65rem`) acima de `SubSummaryRow` (linha dividida 50/50 com Pago | Pendente)
+  - **Desktop (≥ 768px):** `SubSummaryRow` usa `display: contents` para dissolver o wrapper no flex do pai — os três blocos ficam lado a lado em linha horizontal fluida
+  - Divisores via `border-right` / `border-bottom` responsivos; cantos arredondados `16px`
+
+- [x] **7.2 [IMPL]** Filtro de período full-width no mobile:
+  - `SelectorStretch` wrapper força `flex: 1` + `justify-content: space-between` no `SelectorWrapper` interno do `MonthSelector`, expandindo-o para 100% da linha quando o botão retangular está oculto
+  - Nenhuma alteração no componente `MonthSelector`
+
+- [x] **7.3 [IMPL]** FAB (Floating Action Button) mobile + botão desktop:
+  - `BtnNewExpense` agora tem `display: none` por padrão; exibido apenas `@media (min-width: 768px)` — usa ícone `Plus` do lucide em vez do pseudo-elemento `::before`
+  - `FAB`: `position: fixed; bottom: 24px; right: 24px; z-index: 50` — círculo 56×56 px com ícone `Plus`, sombra azul `rgba(47,39,206,0.4)`, oculto `@media (min-width: 768px)`
+  - Ambos disparam o mesmo handler `setIsModalOpen(true)`
+  - Removidas as importações de `Card` e `Grid` (não utilizadas após a refatoração)
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
