@@ -1,8 +1,9 @@
-import { Plus } from 'lucide-react'
-import { type ChangeEvent, useState } from 'react'
+import { AlertTriangle, Plus } from 'lucide-react'
+import { type ChangeEvent, useCallback, useState } from 'react'
 import styled from 'styled-components'
 
-import { useCategories, useCreateExpense } from '@/application/hooks'
+import { useCategories, useCreateExpense, useUpdateExpense } from '@/application/hooks'
+import type { Expense } from '@/domain/models'
 import {
   type CreateExpenseFormData,
   type FormErrors,
@@ -31,6 +32,24 @@ const INITIAL_FORM: CreateExpenseFormData = {
   status: 'PENDING',
   isInstallment: false,
   totalInstallments: '',
+}
+
+function expenseToFormData(expense: Expense): CreateExpenseFormData {
+  const isInstallment = !!(
+    expense.installmentGroupId ||
+    (expense.totalInstallments && expense.totalInstallments > 1)
+  )
+  return {
+    description: expense.description ?? '',
+    amount: isInstallment ? (expense.totalGroupAmount ?? 0).toFixed(2).replace('.', ',') : expense.amount.toFixed(2).replace('.', ','),
+    date: expense.date,
+    categoryId: expense.category?.id ?? '',
+    status: expense.status,
+    isInstallment,
+    totalInstallments: isInstallment && expense.totalInstallments
+      ? String(expense.totalInstallments)
+      : '',
+  }
 }
 
 // --- Styled components ---
@@ -155,7 +174,6 @@ const CheckboxRow = styled.label`
 const Checkbox = styled.input`
   width: 16px;
   height: 16px;
-  /* accent-color: #00b8d4; */
   cursor: pointer;
   flex-shrink: 0;
 `
@@ -236,28 +254,61 @@ const BtnAddCategory = styled.button`
   svg { width: 0.65rem; height: 0.65rem; }
 `
 
-// --- FormContent (componente interno) ---
-// Monta do zero a cada abertura do modal — estado sempre começa limpo,
-// sem precisar de useEffect para reset.
+const InstallmentWarning = styled.div`
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  background: rgba(245, 158, 11, 0.07);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 8px;
+
+  svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    color: #f59e0b;
+    margin-top: 1px;
+  }
+`
+
+const InstallmentWarningText = styled.p`
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: #92400e;
+`
+
+// --- FormContent ---
+// Desmontado e remontado a cada abertura do modal — estado sempre parte limpo ou
+// populado com os dados da despesa a editar, sem precisar de useEffect para reset.
 
 interface FormContentProps {
   onClose: () => void
   onSuccess: () => void
+  expenseToEdit?: Expense
 }
 
-function FormContent({ onClose, onSuccess }: FormContentProps) {
-  const [form, setForm] = useState<CreateExpenseFormData>({
-    ...INITIAL_FORM,
-    date: getTodayString(),
-  })
+function FormContent({ onClose, onSuccess, expenseToEdit }: FormContentProps) {
+  const isEditing = !!expenseToEdit
+
+  const [form, setForm] = useState<CreateExpenseFormData>(() =>
+    expenseToEdit ? expenseToFormData(expenseToEdit) : { ...INITIAL_FORM, date: getTodayString() },
+  )
   const [errors, setErrors] = useState<FormErrors>({})
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false)
 
   const { categories, addCategory } = useCategories()
-  const { createExpense, isSubmitting } = useCreateExpense(() => {
+
+  const handleSuccess = useCallback(() => {
     onSuccess()
     onClose()
-  })
+  }, [onSuccess, onClose])
+
+  const { createExpense, isSubmitting: isCreating } = useCreateExpense(handleSuccess)
+  const { updateExpense, isSubmitting: isUpdating } = useUpdateExpense(handleSuccess)
+
+  const isSubmitting = isCreating || isUpdating
 
   const set = (field: keyof CreateExpenseFormData) =>
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -275,12 +326,28 @@ function FormContent({ onClose, onSuccess }: FormContentProps) {
       setErrors(result.errors)
       return
     }
-    await createExpense(ExpenseMapper.fromForm(form))
+    if (isEditing) {
+      await updateExpense(expenseToEdit.id, ExpenseMapper.fromEditForm(form, expenseToEdit))
+    } else {
+      await createExpense(ExpenseMapper.fromForm(form))
+    }
   }
+
+  const showInstallmentWarning = isEditing && !!expenseToEdit.installmentGroupId
 
   return (
     <>
       <Form onSubmit={(e) => { void handleSubmit(e) }} noValidate>
+
+        {showInstallmentWarning && (
+          <InstallmentWarning role="alert">
+            <AlertTriangle />
+            <InstallmentWarningText>
+              Você está editando um lançamento parcelado. Alterar o valor ou a quantidade
+              de parcelas irá recalcular e substituir todo o lote.
+            </InstallmentWarningText>
+          </InstallmentWarning>
+        )}
 
         <Field>
           <Label htmlFor="description">Descrição (opcional)</Label>
@@ -400,7 +467,9 @@ function FormContent({ onClose, onSuccess }: FormContentProps) {
             Cancelar
           </BtnCancel>
           <BtnSubmit type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando...' : 'Salvar Despesa'}
+            {isSubmitting
+              ? (isEditing ? 'Salvando...' : 'Cadastrando...')
+              : (isEditing ? 'Salvar Alterações' : 'Salvar Despesa')}
           </BtnSubmit>
         </Actions>
 
@@ -424,12 +493,25 @@ interface CreateExpenseModalProps {
   isOpen: boolean
   onClose: () => void
   onSuccess: () => void
+  expenseToEdit?: Expense
 }
 
-export function CreateExpenseModal({ isOpen, onClose, onSuccess }: CreateExpenseModalProps) {
+export function CreateExpenseModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  expenseToEdit,
+}: CreateExpenseModalProps) {
+  const title = expenseToEdit ? 'Editar Lançamento' : 'Nova Despesa'
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Nova Despesa">
-      {isOpen && <FormContent onClose={onClose} onSuccess={onSuccess} />}
+    <Modal isOpen={isOpen} onClose={onClose} title={title}>
+      {isOpen && (
+        <FormContent
+          onClose={onClose}
+          onSuccess={onSuccess}
+          expenseToEdit={expenseToEdit}
+        />
+      )}
     </Modal>
   )
 }
