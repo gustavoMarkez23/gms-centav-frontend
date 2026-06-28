@@ -11,5 +11,6 @@ export type {
   GetExpensesResponse,
   GetExpensesSummaryRequest,
   GetExpensesSummaryResponse,
+  UpdateExpenseRequest,
   UpdateExpenseStatusRequest,
 } from './expense.contracts'
