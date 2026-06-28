@@ -4,6 +4,7 @@ import type { ExpenseStatus } from './expense-status'
 export interface Expense {
   id: string
   amount: number        // reais (float) — convertido de centavos pelo mapper
+  totalGroupAmount: number | null // reais (float) — convertido de centavos pelo mapper
   date: string          // 'YYYY-MM-DD'
   status: ExpenseStatus
   description: string | null
