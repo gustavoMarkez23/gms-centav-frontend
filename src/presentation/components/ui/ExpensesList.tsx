@@ -344,7 +344,7 @@ const MobileActionOption = styled.button<{ $variant?: 'danger' }>`
 interface ExpenseRowProps {
   expense: Expense
   onEdit: (id: string) => void
-  onRemove: (id: string) => void
+  onRemove: (expense: Expense) => void
   onMobileAction: (expense: Expense) => void
   onToggleStatus?: (id: string, newStatus: ExpenseStatus) => void
 }
@@ -406,7 +406,7 @@ function ExpenseRow({ expense, onEdit, onRemove, onMobileAction, onToggleStatus 
           <ActionButton onClick={() => onEdit(expense.id)} title="Editar lançamento">
             <Pencil />
           </ActionButton>
-          <ActionButton $variant="danger" onClick={() => onRemove(expense.id)} title="Remover lançamento">
+          <ActionButton $variant="danger" onClick={() => onRemove(expense)} title="Remover lançamento">
             <Trash2 />
           </ActionButton>
         </ActionCell>
@@ -426,7 +426,7 @@ interface MobileActionsModalProps {
   expense: Expense | null
   onClose: () => void
   onEdit: (id: string) => void
-  onRemove: (id: string) => void
+  onRemove: (expense: Expense) => void
 }
 
 function MobileExpenseActionsModal({ expense, onClose, onEdit, onRemove }: MobileActionsModalProps) {
@@ -444,7 +444,7 @@ function MobileExpenseActionsModal({ expense, onClose, onEdit, onRemove }: Mobil
       </MobileActionOption>
       <MobileActionOption
         $variant="danger"
-        onClick={() => { if (expense) { onRemove(expense.id); onClose() } }}
+        onClick={() => { if (expense) { onRemove(expense); onClose() } }}
       >
         <Trash2 />
         Excluir Lançamento
@@ -468,7 +468,7 @@ const ResponsiveStyles = styled.div`
 interface ExpensesListProps {
   expenses: Expense[]
   onEdit: (id: string) => void
-  onRemove: (id: string) => void
+  onRemove: (expense: Expense) => void
   onToggleStatus?: (id: string, newStatus: ExpenseStatus) => void
 }
 
