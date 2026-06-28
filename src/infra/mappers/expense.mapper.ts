@@ -7,6 +7,7 @@ export const ExpenseMapper = {
     return {
       id: raw.id,
       amount: raw.amount / 100,
+      totalGroupAmount: raw.totalGroupAmount !== null ? raw.totalGroupAmount / 100 : null,
       date: raw.date,
       status: raw.status,
       description: raw.description,
