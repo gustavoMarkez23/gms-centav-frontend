@@ -1,4 +1,4 @@
-import type { ExpenseApiShape, ExpenseSummaryApiShape } from '@/domain/contracts'
+import type { ExpenseApiShape, ExpenseSummaryApiShape, UpdateExpenseRequest } from '@/domain/contracts'
 import type { Expense, ExpenseSummary } from '@/domain/models'
 import type { CreateExpenseFormData } from '@/domain/validators/expense.validators'
 
@@ -42,6 +42,22 @@ export const ExpenseMapper = {
       ...(data.categoryId         ? { categoryId: data.categoryId }          : {}),
       ...(data.isInstallment      ? { totalInstallments: parseInt(data.totalInstallments, 10) } : {}),
       ...(data.status === 'PAID'  ? { paidAt: new Date().toISOString() }     : {}),
+    }
+  },
+
+  fromEditForm(data: CreateExpenseFormData, original: Expense): UpdateExpenseRequest {
+    const amount = Math.round(parseFloat(data.amount.replace(',', '.')) * 100)
+    return {
+      amount,
+      date: data.date,
+      status: data.status,
+      ...(data.description.trim() ? { description: data.description.trim() } : {}),
+      ...(data.categoryId         ? { categoryId: data.categoryId }          : {}),
+      ...(data.isInstallment      ? { totalInstallments: parseInt(data.totalInstallments, 10) } : {}),
+      // Preserva paidAt original se já estava pago; registra agora se acabou de ser marcado como pago
+      paidAt: data.status === 'PAID'
+        ? (original.paidAt ?? new Date().toISOString())
+        : null,
     }
   },
 }
