@@ -223,7 +223,8 @@ function buildDeleteDescription(expense: Expense): string {
 }
 
 const ExpensesPage = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [pendingDeleteExpense, setPendingDeleteExpense] = useState<Expense | null>(null)
 
   const {
@@ -239,7 +240,19 @@ const ExpensesPage = () => {
   const { deleteExpense } = useDeleteExpense(refetch)
 
   const handleEdit = (id: string) => {
-    console.log(`Editar item: ${id}`)
+    const expense = expenses.find(e => e.id === id)
+    if (expense) setEditingExpense(expense)
+  }
+
+  const handleCloseModal = () => {
+    setIsCreateModalOpen(false)
+    setEditingExpense(null)
+  }
+
+  const handleModalSuccess = () => {
+    refetch()
+    setIsCreateModalOpen(false)
+    setEditingExpense(null)
   }
 
   const handleRemoveRequest = (expense: Expense) => {
@@ -280,7 +293,7 @@ const ExpensesPage = () => {
             onNextMonth={goToNextMonth}
           />
         </SelectorStretch>
-        <BtnNewExpense onClick={() => setIsModalOpen(true)}>
+        <BtnNewExpense onClick={() => setIsCreateModalOpen(true)}>
           <Plus />
           Nova Despesa
         </BtnNewExpense>
@@ -292,14 +305,15 @@ const ExpensesPage = () => {
         onRemove={handleRemoveRequest}
       />
 
-      <FAB onClick={() => setIsModalOpen(true)} aria-label="Nova despesa">
+      <FAB onClick={() => setIsCreateModalOpen(true)} aria-label="Nova despesa">
         <Plus />
       </FAB>
 
       <CreateExpenseModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onSuccess={refetch}
+        isOpen={isCreateModalOpen || !!editingExpense}
+        onClose={handleCloseModal}
+        onSuccess={handleModalSuccess}
+        expenseToEdit={editingExpense ?? undefined}
       />
 
       <ConfirmationModal
