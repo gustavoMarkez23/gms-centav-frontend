@@ -4,6 +4,7 @@ import type {
   GetExpensesResponse,
   GetExpensesSummaryRequest,
   GetExpensesSummaryResponse,
+  UpdateExpenseRequest,
   UpdateExpenseStatusRequest,
 } from '@/domain/contracts'
 import type { Expense, ExpenseSummary } from '@/domain/models'
@@ -40,6 +41,10 @@ export const ExpenseGateway = {
 
   async updateStatus(id: string, body: UpdateExpenseStatusRequest): Promise<void> {
     await apiClient.patch(`/expenses/${id}/status`, body)
+  },
+
+  async update(id: string, body: UpdateExpenseRequest): Promise<void> {
+    await apiClient.put(`/expenses/${id}`, body)
   },
 
   async remove(id: string): Promise<void> {
