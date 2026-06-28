@@ -3,6 +3,8 @@ import { useState } from 'react'
 import styled from 'styled-components'
 
 import { useDeleteExpense, useExpenses } from '@/application/hooks'
+import type { Expense } from '@/domain/models'
+import { ConfirmationModal } from '@/presentation/components/common/ConfirmationModal'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
 import { ExpensesList } from '@/presentation/components/ui/ExpensesList'
 import { MonthSelector } from '@/presentation/components/ui/MonthSelector'
@@ -209,8 +211,20 @@ function formatCurrency(value: number): string {
 
 // --- Page ---
 
+function isInstallmentExpense(expense: Expense): boolean {
+  return !!(expense.installmentGroupId || (expense.totalInstallments && expense.totalInstallments > 1))
+}
+
+function buildDeleteDescription(expense: Expense): string {
+  if (isInstallmentExpense(expense)) {
+    return 'Atenção: Este lançamento faz parte de um parcelamento. Ao confirmar, todas as parcelas vinculadas a ele serão removidas permanentemente.'
+  }
+  return 'Tem certeza que deseja excluir este lançamento? Esta ação não pode ser desfeita.'
+}
+
 const ExpensesPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [pendingDeleteExpense, setPendingDeleteExpense] = useState<Expense | null>(null)
 
   const {
     expenses,
@@ -228,7 +242,14 @@ const ExpensesPage = () => {
     console.log(`Editar item: ${id}`)
   }
 
-  const handleRemove = (id: string) => {
+  const handleRemoveRequest = (expense: Expense) => {
+    setPendingDeleteExpense(expense)
+  }
+
+  const handleConfirmDelete = () => {
+    if (!pendingDeleteExpense) return
+    const id = pendingDeleteExpense.id
+    setPendingDeleteExpense(null)
     void deleteExpense(id)
   }
 
@@ -268,7 +289,7 @@ const ExpensesPage = () => {
       <ExpensesList
         expenses={isLoading ? [] : expenses}
         onEdit={handleEdit}
-        onRemove={handleRemove}
+        onRemove={handleRemoveRequest}
       />
 
       <FAB onClick={() => setIsModalOpen(true)} aria-label="Nova despesa">
@@ -279,6 +300,16 @@ const ExpensesPage = () => {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSuccess={refetch}
+      />
+
+      <ConfirmationModal
+        isOpen={!!pendingDeleteExpense}
+        title="Excluir lançamento"
+        description={pendingDeleteExpense ? buildDeleteDescription(pendingDeleteExpense) : ''}
+        confirmLabel="Excluir"
+        isDanger
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setPendingDeleteExpense(null)}
       />
     </AppLayout>
   )
