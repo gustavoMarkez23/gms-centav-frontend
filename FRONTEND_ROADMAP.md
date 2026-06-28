@@ -186,6 +186,39 @@
 
 ---
 
+## Fase 9 — Edição de Despesas
+
+> Reaproveitamento total do modal de formulário existente.
+> Sem nova tela — apenas modo dual (criar / editar) no mesmo componente.
+
+- [x] **9.1 [IMPL]** Adicionar `UpdateExpenseRequest` em `src/domain/contracts/expense.contracts.ts`:
+  - Campos: `amount`, `date`, `status`, `description?`, `categoryId?`, `totalInstallments?`, `paidAt?`
+
+- [x] **9.2 [IMPL]** Infra — gateway + mapper:
+  - `ExpenseGateway.update(id, body)` → `PUT /expenses/:id`
+  - `ExpenseMapper.fromEditForm(data, original)` — preserva `paidAt` original se já era PAID; registra `new Date()` se acabou de ser marcado; envia `null` se voltou para PENDING
+
+- [x] **9.3 [IMPL]** Criar `src/application/hooks/useUpdateExpense.ts`:
+  - Mesmo padrão de `useCreateExpense` — estado `isSubmitting` + `error`, `onSuccess?` callback
+
+- [x] **9.4 [IMPL]** Adaptar `CreateExpenseModal.tsx` para modo dual (criar / editar):
+  - Nova prop pública: `expenseToEdit?: Expense`
+  - Título do `Modal`: "Nova Despesa" | "Editar Lançamento" — calculado no componente pai
+  - `FormContent` recebe `expenseToEdit` e inicializa estado via lazy init (`useState(() => ...)`) — sem `useEffect` de reset
+  - Helper `expenseToFormData(expense)` converte `Expense` → `CreateExpenseFormData` (amount em reais formatado `"15,20"`, isInstallment derivado de `installmentGroupId || totalInstallments > 1`)
+  - Ambos hooks chamados incondicionalmente (`useCreateExpense` + `useUpdateExpense`); `handleSubmit` brancha por `isEditing`
+  - `isSubmitting = isCreating || isUpdating`
+  - Texto do botão: "Salvar Despesa" | "Salvar Alterações" (e estados de loading distintos)
+  - Banner `InstallmentWarning` (amber) visível quando `expenseToEdit.installmentGroupId` está preenchido
+
+- [x] **9.5 [IMPL]** Conectar edição na `ExpensesPage.tsx`:
+  - Renomeado `isModalOpen` → `isCreateModalOpen`; adicionado `editingExpense: Expense | null`
+  - `handleEdit(id)` localiza a despesa na lista em memória via `expenses.find()`
+  - `handleCloseModal` e `handleModalSuccess` unificam limpeza de ambos os estados
+  - `CreateExpenseModal` recebe `isOpen={isCreateModalOpen || !!editingExpense}` e `expenseToEdit={editingExpense ?? undefined}`
+
+---
+
 ## Fase 8 — Confirmação de Exclusão de Despesas
 
 > Etapa de segurança obrigatória antes de chamar `DELETE /expenses/:id`.
