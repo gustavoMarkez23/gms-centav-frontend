@@ -5,6 +5,7 @@ import type { ExpenseStatus } from '@/domain/models/expense-status'
 export interface ExpenseApiShape {
   id: string
   amount: number          // centavos
+  totalGroupAmount: number | null // centavos
   date: string            // 'YYYY-MM-DD'
   status: ExpenseStatus
   description: string | null
