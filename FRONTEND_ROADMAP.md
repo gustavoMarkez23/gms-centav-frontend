@@ -186,6 +186,30 @@
 
 ---
 
+## Fase 8 — Confirmação de Exclusão de Despesas
+
+> Etapa de segurança obrigatória antes de chamar `DELETE /expenses/:id`.
+> Mensagem de aviso dinâmica conforme o tipo de lançamento.
+
+- [x] **8.1 [IMPL]** Criar `src/presentation/components/common/ConfirmationModal.tsx`:
+  - Componente genérico reutilizável sobre o `Modal.tsx` existente
+  - Props: `isOpen`, `title`, `description`, `confirmLabel`, `onConfirm`, `onCancel`, `isDanger?`
+  - `isDanger = true` → botão de confirmação vermelho + descrição em `WarningBox` (fundo `#fef2f2`, borda `#fecaca`, ícone `AlertTriangle`)
+  - `isDanger = false` → botão azul padrão + descrição em parágrafo neutro
+
+- [x] **8.2 [IMPL]** Lógica de detecção de parcelamento em `ExpensesPage.tsx`:
+  - `isInstallmentExpense(expense)` — detecta vínculo por `installmentGroupId` ou `totalInstallments > 1`
+  - `buildDeleteDescription(expense)` — retorna aviso padrão ou mensagem alarmante de parcelamento
+  - Estado `pendingDeleteExpense: Expense | null` — guarda a despesa aguardando confirmação
+  - `handleRemoveRequest(expense)` — substituiu `handleRemove(id)`; seta `pendingDeleteExpense` sem chamar a API
+  - `handleConfirmDelete()` — fecha o modal, dispara `deleteExpense(id)` (já conectado ao `refetch`)
+
+- [x] **8.3 [IMPL]** Atualizar contrato de `ExpensesList` e componentes internos:
+  - `onRemove: (id: string) => void` → `onRemove: (expense: Expense) => void` em `ExpensesListProps`, `ExpenseRowProps` e `MobileActionsModalProps`
+  - `MobileExpenseActionsModal` passa o objeto `Expense` completo ao clicar em "Excluir Lançamento", fechando o modal mobile antes de abrir o de confirmação
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
