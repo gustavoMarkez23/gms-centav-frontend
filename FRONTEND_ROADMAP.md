@@ -298,6 +298,49 @@
 
 ---
 
+## Fase 11 — Proteção de Rotas, Logout e Expiração de Sessão
+
+> Fecha o ciclo de autenticação: rotas privadas passam a exigir sessão válida,
+> o logout limpa a sessão de ponta a ponta (front + back) e o `apiClient` ganha
+> silent refresh transparente com queda dura quando a sessão morre de vez.
+
+- [x] **11.1 [IMPL]** `src/presentation/components/common/ProtectedRoute.tsx`:
+  - Lê `isAuthenticated` do `AuthContext`; se falso, `<Navigate to="/auth" replace />`
+  - Se autenticado, renderiza `children` normalmente
+  - Conectado no router (`src/presentation/router/index.tsx`): a rota `/` (`ExpensesPage`)
+    agora é envolvida por `<ProtectedRoute>`. A rota de autenticação desta base é `/auth`
+    (não existe `/login` separada — mantido o path já registrado na Fase 10)
+
+- [x] **11.2 [IMPL]** Logout no `AuthContext` (`src/application/context/AuthContext.tsx`):
+  - Novo `AuthGateway.logout()` — `POST /auth/logout` via `authClient` (cookie enviado
+    por `withCredentials`, back-end limpa o `refreshToken`)
+  - `logout()` do contexto chama o gateway (falha de rede é ignorada — a sessão local
+    é encerrada de qualquer forma) e finaliza com `forceSignOut()`
+  - `AppLayout.tsx` conecta `onLogout` do `Sidebar` a `logout()` real (antes era só `console.log`)
+
+- [x] **11.3 [IMPL]** `forceSignOut()` em `src/infra/http/token-store.ts`:
+  - Helper compartilhado: zera o `tokenStore` e faz `window.location.href = '/auth'`
+    (reload duro, não navegação SPA) — garante que nenhum estado em memória
+    (modais abertos, formulários, hooks com closures antigas) sobreviva a uma sessão morta
+  - Usado tanto pelo logout explícito (11.2) quanto pelo interceptor de refresh (11.4)
+
+- [x] **11.4 [IMPL]** Interceptor de silent refresh e queda de sessão em `src/infra/http/api-client.ts`:
+  - Resposta 401 numa requisição autenticada (não passa por aqui em tentativas de
+    login/registro/refresh — essas usam `authClient`, isolado) dispara `refreshAccessToken()`
+  - `refreshAccessToken()` chama `POST /auth/refresh` via `authClient`; sucesso atualiza
+    o `tokenStore` e a requisição original é refeita uma única vez (`_retry`) com o novo Bearer
+  - Falha do próprio `/auth/refresh` (401 = sessão revogada/expirada) → `forceSignOut()`
+    imediato, sem nova tentativa
+  - `refreshPromise` deduplicado — múltiplas 401 simultâneas disparam um único refresh
+
+> **Gap conhecido (fora do escopo desta fase):** como o `accessToken` vive só em memória,
+> um reload de página (F5) zera o `tokenStore` mesmo com o cookie `refreshToken` ainda
+> válido, e o `ProtectedRoute` manda o usuário de volta para `/auth`. Resolver exigiria um
+> bootstrap silencioso (`POST /auth/refresh` disparado uma vez ao montar o `AuthProvider`)
+> — candidato a uma Fase 12, a confirmar.
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
