@@ -1,4 +1,10 @@
 export type {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  UserApiShape,
+} from './auth.contracts'
+export type {
   CategoryApiShape,
   CreateCategoryRequest,
   GetCategoriesResponse,
