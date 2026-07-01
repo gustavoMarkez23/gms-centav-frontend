@@ -5,3 +5,23 @@ export const authClient = axios.create({
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 })
+
+authClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status
+
+      if (status === 401) {
+        return Promise.reject(new Error('E-mail ou senha inválidos.'))
+      }
+      if (status === 422) {
+        return Promise.reject(new Error('Este e-mail já está cadastrado.'))
+      }
+
+      const message = error.response?.data?.message ?? error.message
+      return Promise.reject(new Error(message))
+    }
+    return Promise.reject(error)
+  },
+)
