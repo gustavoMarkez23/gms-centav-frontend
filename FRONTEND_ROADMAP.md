@@ -243,6 +243,61 @@
 
 ---
 
+## Fase 10 — Autenticação (Login / Cadastro por E-mail e Senha)
+
+> Fluxo tradicional apenas: e-mail + senha. Google OAuth fica para uma etapa futura.
+> Passo atual: estrutura visual (Styled Components + JSX) para validação antes de
+> acoplar as chamadas reais de API via Axios.
+
+- [x] **10.1 [IMPL]** Domínio de autenticação:
+  - `src/domain/models/user.ts` — modelo `User` (`id`, `name`, `email`)
+  - `src/domain/contracts/auth.contracts.ts` — `LoginRequest`, `LoginResponse`, `RegisterRequest`, `RegisterResponse`, `UserApiShape`
+  - `src/domain/validators/auth.validators.ts` — `validateLoginForm` / `validateRegisterForm`, regras puras (campos vazios, e-mail inválido, senha mínima, confirmação de senha)
+
+- [x] **10.2 [IMPL]** `AuthContext` e hook `useAuth` em `src/application/context/AuthContext.tsx`:
+  - Estado do `accessToken` mantido em memória (`useState`, sem `localStorage`)
+  - Flag derivada `isAuthenticated`
+  - `AuthProvider` plugado no `main.tsx`, envolvendo o `RouterProvider`
+
+- [x] **10.3 [IMPL]** Instância dedicada de Axios em `src/infra/http/auth-client.ts`:
+  - `withCredentials: true` global — permite o navegador armazenar/enviar o cookie `refreshToken` HttpOnly emitido pelo back-end
+  - Isolada do `apiClient` genérico já usado pelas despesas
+
+- [x] **10.4 [IMPL]** Tela `src/presentation/pages/auth/AuthPage.tsx`:
+  - Layout split-screen responsivo: painel de marca (gradiente `#2f27ce` → `#241e9f` + ilustração `hero.png`) visível a partir de 1024px; formulário centralizado sempre visível
+  - Estado `isRegistering` alterna entre modo "Entrar no Centav" (E-mail + Senha) e "Criar sua conta" (Nome + E-mail + Senha + Confirme a Senha)
+  - Validação local via `validateLoginForm` / `validateRegisterForm`, erros por campo (`ErrorText`)
+  - Banner `ApiErrorBanner` pronto para receber mensagens de erro da API (401/422) na próxima etapa
+  - Botão de submit com estado de loading (`Spinner` + texto), desabilitado durante o envio
+  - Rota `/auth` registrada no router
+
+- [x] **10.5 [IMPL]** Acoplar chamadas reais de API:
+  - `src/infra/mappers/user.mapper.ts` — `UserMapper.toDomain(raw)`
+  - `src/infra/gateways/auth.gateway.ts` — `AuthGateway.login()` (`POST /auth/login` via `authClient`), `AuthGateway.register()` (`POST /auth/register` via `authClient`), `AuthGateway.me()` (`GET /auth/me` via `apiClient`)
+  - `src/infra/http/auth-client.ts` normaliza 401 → "E-mail ou senha inválidos." e 422 → "Este e-mail já está cadastrado."
+  - `src/infra/http/token-store.ts` — módulo fora da árvore React que guarda o `accessToken` em memória; `AuthContext` sincroniza com ele via `subscribe`
+  - `src/infra/http/api-client.ts`: interceptor de request anexa `Authorization: Bearer`; interceptor de response detecta 401 em requisições autenticadas, chama `POST /auth/refresh` (via `authClient`, cookie `refreshToken` enviado automaticamente por `withCredentials`), atualiza o `tokenStore` e refaz a requisição original uma única vez (`_retry`)
+  - `AuthPage.tsx` conectado: `handleSubmit` chama `login`/`register` conforme `isRegistering`, navega para `/` em caso de sucesso, e exibe a mensagem de erro normalizada no `ApiErrorBanner`
+
+  > **Contratos reais confirmados do back-end:**
+  > - `POST /auth/register` → retorna só os dados do usuário criado (`id`, `name`, `email`,
+  >   `createdAt`) — **não** emite `accessToken` nem autentica.
+  >   `AuthGateway.register()` retorna o `User`; `useRegister` não toca no `AuthContext`.
+  >   Após o cadastro, `AuthPage.handleSubmit` **não** loga automaticamente: volta para
+  >   o modo login (`isRegistering = false`), limpa os campos de senha, mantém o e-mail
+  >   preenchido e exibe `SuccessBanner` ("Conta criada com sucesso! Faça login para
+  >   continuar."). O usuário confirma a senha manualmente para entrar.
+  > - `POST /auth/login` → retorna **apenas** `{ accessToken }`, sem os dados do usuário.
+  >   `AuthGateway.login()` reflete isso (`LoginResponse`); não existe mais `AuthResult`.
+  > - `GET /auth/me` → retorna os dados do usuário autenticado, exigindo o `accessToken`
+  >   no header `Authorization`. `AuthGateway.me()` usa o `apiClient` (que já anexa o
+  >   Bearer via `tokenStore`) em vez do `authClient`.
+  >   `useLogin` encadeia `AuthGateway.login()` → `setAccessToken()` → `AuthGateway.me()`
+  >   para obter o usuário logo após autenticar; se `me()` falhar, o token é limpo
+  >   (`setAccessToken(null)`) para não deixar a sessão num estado inconsistente.
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
