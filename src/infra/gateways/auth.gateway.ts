@@ -30,4 +30,9 @@ export const AuthGateway = {
   async logout(): Promise<void> {
     await authClient.post('/auth/logout')
   },
+
+  async refresh(): Promise<{ accessToken: string }> {
+    const { data } = await authClient.post<{ accessToken: string }>('/auth/refresh')
+    return { accessToken: data.accessToken }
+  },
 }
