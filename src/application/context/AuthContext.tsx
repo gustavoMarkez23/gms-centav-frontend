@@ -1,11 +1,13 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
-import { tokenStore } from '@/infra/http/token-store'
+import { AuthGateway } from '@/infra/gateways'
+import { forceSignOut, tokenStore } from '@/infra/http/token-store'
 
 export interface AuthContextValue {
   accessToken: string | null
   isAuthenticated: boolean
   setAccessToken: (token: string | null) => void
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -19,11 +21,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.set(token)
   }, [])
 
+  const logout = useCallback(async() => {
+    try {
+      await AuthGateway.logout()
+    } catch {
+      // A sessão local é encerrada mesmo que o back-end não responda.
+    } finally {
+      forceSignOut()
+    }
+  }, [])
+
   const value = useMemo<AuthContextValue>(() => ({
     accessToken,
     isAuthenticated: !!accessToken,
     setAccessToken,
-  }), [accessToken, setAccessToken])
+    logout,
+  }), [accessToken, setAccessToken, logout])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
