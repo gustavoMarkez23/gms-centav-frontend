@@ -1,4 +1,5 @@
 export * from './gateways'
 export { apiClient } from './http/api-client'
 export { authClient } from './http/auth-client'
+export { tokenStore } from './http/token-store'
 export * from './mappers'

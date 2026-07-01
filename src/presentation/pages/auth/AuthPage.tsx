@@ -1,4 +1,4 @@
-import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail, TrendingUp, User } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, TrendingUp, User } from 'lucide-react'
 import { type ChangeEvent, type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
@@ -131,6 +131,27 @@ const ApiErrorBanner = styled.div`
   border: 1px solid rgba(239, 68, 68, 0.25);
   border-radius: 10px;
   color: #b91c1c;
+  font-size: 0.82rem;
+  line-height: 1.5;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+`
+
+const SuccessBanner = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  border-radius: 10px;
+  color: #047857;
   font-size: 0.82rem;
   line-height: 1.5;
 
@@ -315,6 +336,7 @@ function AuthPage() {
   const [form, setForm] = useState<AuthFormState>(INITIAL_FORM)
   const [errors, setErrors] = useState<AuthFormErrors>({})
   const [apiError, setApiError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -326,12 +348,14 @@ function AuthPage() {
     setForm(prev => ({ ...prev, [field]: e.target.value }))
     if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
     if (apiError) setApiError(null)
+    if (successMessage) setSuccessMessage(null)
   }
 
   const handleToggleMode = () => {
     setIsRegistering(prev => !prev)
     setErrors({})
     setApiError(null)
+    setSuccessMessage(null)
   }
 
   const handleSubmit = async(e: FormEvent) => {
@@ -349,9 +373,12 @@ function AuthPage() {
     try {
       if (isRegistering) {
         await register({ name: form.name, email: form.email, password: form.password })
-      } else {
-        await login({ email: form.email, password: form.password })
+        setIsRegistering(false)
+        setForm(prev => ({ ...prev, password: '', confirmPassword: '' }))
+        setSuccessMessage('Conta criada com sucesso! Faça login para continuar.')
+        return
       }
+      await login({ email: form.email, password: form.password })
       navigate('/')
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Não foi possível concluir a operação.')
@@ -388,6 +415,13 @@ function AuthPage() {
               ? 'Leva menos de um minuto para começar a organizar suas finanças.'
               : 'Acesse sua conta para continuar de onde parou.'}
           </Subheading>
+
+          {successMessage && (
+            <SuccessBanner role="status">
+              <CheckCircle2 />
+              {successMessage}
+            </SuccessBanner>
+          )}
 
           {apiError && (
             <ApiErrorBanner role="alert">
