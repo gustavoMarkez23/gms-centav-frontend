@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import styled from 'styled-components'
 
+import { useAuth } from '@/application/context'
 import { Sidebar } from '@/presentation/components/Sidebar/Sidebar'
 
 const LayoutWrapper = styled.div`
@@ -32,13 +33,14 @@ interface AppLayoutProps {
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [currentRoute, setCurrentRoute] = useState('expenses')
+  const { logout } = useAuth()
 
   return (
     <LayoutWrapper>
-      <Sidebar 
+      <Sidebar
         currentRoute={currentRoute}
         onNavigate={(route) => setCurrentRoute(route)}
-        onLogout={() => console.log('Logout')}
+        onLogout={() => { void logout() }}
         onToggleTheme={() => console.log('Toggle Theme')}
         userName="Gustavo Marques"
       />
