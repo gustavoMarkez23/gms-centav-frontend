@@ -1,7 +1,8 @@
 export type {
-  AuthResponse,
   LoginRequest,
+  LoginResponse,
   RegisterRequest,
+  RegisterResponse,
   UserApiShape,
 } from './auth.contracts'
 export type {

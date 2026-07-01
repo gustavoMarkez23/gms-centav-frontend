@@ -15,7 +15,13 @@ export interface UserApiShape {
   email: string
 }
 
-export interface AuthResponse {
+export interface LoginResponse {
   accessToken: string
-  user: UserApiShape
+}
+
+export interface RegisterResponse {
+  id: string
+  name: string
+  email: string
+  createdAt: string
 }
