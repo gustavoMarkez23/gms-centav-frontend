@@ -10,6 +10,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { isAuthenticated } = useAuth()
 
+  console.log('isAuthenticated', isAuthenticated)
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />
   }
