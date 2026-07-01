@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import { AuthGateway } from '@/infra/gateways'
 import { forceSignOut, tokenStore } from '@/infra/http/token-store'
+import { LoadingSplash } from '@/presentation/components/common/LoadingSplash'
 
 export interface AuthContextValue {
   accessToken: string | null
@@ -55,11 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }), [accessToken, setAccessToken, logout])
 
   if (isInitializing) {
-    return (
-      <div style={{ display: 'flex', height: '100vh', width: '100vw', justifyContent: 'center', alignItems: 'center', background: '#f7f8fa', fontFamily: 'Sora, sans-serif' }}>
-        <span style={{ color: '#0f172a', fontWeight: 500 }}>Carregando Centav...</span>
-      </div>
-    )
+    return <LoadingSplash />
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
