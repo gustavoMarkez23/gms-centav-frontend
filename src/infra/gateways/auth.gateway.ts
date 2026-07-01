@@ -26,4 +26,8 @@ export const AuthGateway = {
     const { data } = await apiClient.get<UserApiShape>('/auth/me')
     return UserMapper.toDomain(data)
   },
+
+  async logout(): Promise<void> {
+    await authClient.post('/auth/logout')
+  },
 }
