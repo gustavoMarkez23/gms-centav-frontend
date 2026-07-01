@@ -10,8 +10,6 @@ export interface UseRegisterReturn {
   error: Error | null
 }
 
-// Cadastro não autentica — o back-end só cria o usuário, sem accessToken.
-// Quem chama este hook precisa disparar o login logo em seguida.
 export function useRegister(onSuccess?: (user: User) => void): UseRegisterReturn {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<Error | null>(null)
