@@ -1,4 +1,6 @@
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+
+import { tokenStore } from '@/infra/http/token-store'
 
 export interface AuthContextValue {
   accessToken: string | null
@@ -9,13 +11,19 @@ export interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [accessToken, setAccessToken] = useState<string | null>(null)
+  const [accessToken, setAccessTokenState] = useState<string | null>(tokenStore.get())
+
+  useEffect(() => tokenStore.subscribe(setAccessTokenState), [])
+
+  const setAccessToken = useCallback((token: string | null) => {
+    tokenStore.set(token)
+  }, [])
 
   const value = useMemo<AuthContextValue>(() => ({
     accessToken,
     isAuthenticated: !!accessToken,
     setAccessToken,
-  }), [accessToken])
+  }), [accessToken, setAccessToken])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
