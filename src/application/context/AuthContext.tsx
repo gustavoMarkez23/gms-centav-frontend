@@ -14,8 +14,24 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessTokenState] = useState<string | null>(tokenStore.get())
+  const [isInitializing, setIsInitializing] = useState(true)
 
   useEffect(() => tokenStore.subscribe(setAccessTokenState), [])
+
+  useEffect(() => {
+    async function bootstrapAuth() {
+      try {
+        const { accessToken: token } = await AuthGateway.refresh()
+        tokenStore.set(token)
+      } catch {
+        tokenStore.set(null)
+      } finally {
+        setIsInitializing(false)
+      }
+    }
+
+    bootstrapAuth()
+  }, [])
 
   const setAccessToken = useCallback((token: string | null) => {
     tokenStore.set(token)
@@ -37,6 +53,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccessToken,
     logout,
   }), [accessToken, setAccessToken, logout])
+
+  if (isInitializing) {
+    return (
+      <div style={{ display: 'flex', height: '100vh', width: '100vw', justifyContent: 'center', alignItems: 'center', background: '#f7f8fa', fontFamily: 'Sora, sans-serif' }}>
+        <span style={{ color: '#0f172a', fontWeight: 500 }}>Carregando Centav...</span>
+      </div>
+    )
+  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
