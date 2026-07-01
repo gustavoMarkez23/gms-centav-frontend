@@ -1,7 +1,7 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios'
 
 import { authClient } from './auth-client'
-import { tokenStore } from './token-store'
+import { forceSignOut, tokenStore } from './token-store'
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
@@ -28,7 +28,7 @@ function refreshAccessToken(): Promise<string | null> {
       return data.accessToken
     })
     .catch(() => {
-      tokenStore.set(null)
+      forceSignOut()
       return null
     })
     .finally(() => {
@@ -51,6 +51,7 @@ apiClient.interceptors.response.use(
           originalRequest.headers.set('Authorization', `Bearer ${newToken}`)
           return apiClient(originalRequest)
         }
+        return Promise.reject(new Error('Sessão expirada. Faça login novamente.'))
       }
 
       const message = error.response?.data?.message ?? error.message
