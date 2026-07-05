@@ -1,8 +1,8 @@
-import { CheckCircle2, ChevronRight, Circle, Heart, HelpCircle, Lightbulb, Pencil, ShoppingBag, Trash2, Tv, Utensils } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Circle, Heart, HelpCircle, Lightbulb, Loader2, Pencil, ShoppingBag, Trash2, Tv, Utensils } from 'lucide-react'
 import { useState } from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
-import type { Expense, ExpenseStatus } from '@/domain/models'
+import type { Expense } from '@/domain/models'
 import { groupExpensesByDate } from '@/domain/utils'
 import { Modal } from '@/presentation/components/common/Modal'
 
@@ -217,7 +217,11 @@ const AmountCell = styled.div`
   }
 `
 
-const StatusBadgeBtn = styled.button<{ $isPaid: boolean }>`
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`
+
+const StatusBadgeBtn = styled.button<{ $isPaid: boolean; $isLoading: boolean }>`
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -228,18 +232,27 @@ const StatusBadgeBtn = styled.button<{ $isPaid: boolean }>`
   color: ${({ $isPaid }) => ($isPaid ? '#10b981' : '#f59e0b')};
   font-size: 0.75rem;
   font-weight: 600;
-  cursor: pointer;
+  cursor: ${({ $isLoading }) => ($isLoading ? 'wait' : 'pointer')};
+  opacity: ${({ $isLoading }) => ($isLoading ? 0.65 : 1)};
   white-space: nowrap;
   transition: all 0.15s;
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: ${({ $isPaid }) => ($isPaid ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)')};
     border-color: ${({ $isPaid }) => ($isPaid ? '#10b981' : '#f59e0b')};
+  }
+
+  &:disabled {
+    pointer-events: none;
   }
 
   svg {
     width: 0.8rem;
     height: 0.8rem;
+  }
+
+  svg.spin {
+    animation: ${spin} 0.6s linear infinite;
   }
 
   @media (min-width: 640px) {
@@ -346,18 +359,17 @@ interface ExpenseRowProps {
   onEdit: (id: string) => void
   onRemove: (expense: Expense) => void
   onMobileAction: (expense: Expense) => void
-  onToggleStatus?: (id: string, newStatus: ExpenseStatus) => void
+  onToggleStatus: (expense: Expense) => void
+  isTogglingStatus: boolean
 }
 
-function ExpenseRow({ expense, onEdit, onRemove, onMobileAction, onToggleStatus }: ExpenseRowProps) {
-  const [status, setStatus] = useState<ExpenseStatus>(expense.status)
-  const isPaid = status === 'PAID'
+function ExpenseRow({ expense, onEdit, onRemove, onMobileAction, onToggleStatus, isTogglingStatus }: ExpenseRowProps) {
+  const isPaid = expense.status === 'PAID'
 
   const handleToggleStatus = (e: React.MouseEvent) => {
     e.stopPropagation()
-    const next: ExpenseStatus = status === 'PAID' ? 'PENDING' : 'PAID'
-    setStatus(next)
-    onToggleStatus?.(expense.id, next)
+    if (isTogglingStatus) return
+    onToggleStatus(expense)
   }
 
   return (
@@ -394,11 +406,14 @@ function ExpenseRow({ expense, onEdit, onRemove, onMobileAction, onToggleStatus 
 
       <MobileActionRow>
         <StatusBadgeBtn
+          type="button"
           $isPaid={isPaid}
+          $isLoading={isTogglingStatus}
+          disabled={isTogglingStatus}
           onClick={handleToggleStatus}
           title={isPaid ? 'Marcar como Pendente' : 'Marcar como Pago'}
         >
-          {isPaid ? <CheckCircle2 /> : <Circle />}
+          {isTogglingStatus ? <Loader2 className="spin" /> : isPaid ? <CheckCircle2 /> : <Circle />}
           {isPaid ? 'Pago' : 'Pendente'}
         </StatusBadgeBtn>
 
@@ -469,10 +484,11 @@ interface ExpensesListProps {
   expenses: Expense[]
   onEdit: (id: string) => void
   onRemove: (expense: Expense) => void
-  onToggleStatus?: (id: string, newStatus: ExpenseStatus) => void
+  onToggleStatus: (expense: Expense) => void
+  togglingStatusId: string | null
 }
 
-export function ExpensesList({ expenses, onEdit, onRemove, onToggleStatus }: ExpensesListProps) {
+export function ExpensesList({ expenses, onEdit, onRemove, onToggleStatus, togglingStatusId }: ExpensesListProps) {
   const [mobileActionExpense, setMobileActionExpense] = useState<Expense | null>(null)
 
   if (expenses.length === 0) {
@@ -500,6 +516,7 @@ export function ExpensesList({ expenses, onEdit, onRemove, onToggleStatus }: Exp
                 onRemove={onRemove}
                 onMobileAction={setMobileActionExpense}
                 onToggleStatus={onToggleStatus}
+                isTogglingStatus={togglingStatusId === expense.id}
               />
             ))}
           </DayCard>

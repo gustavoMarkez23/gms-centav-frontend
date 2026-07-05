@@ -4,6 +4,7 @@ import styled from 'styled-components'
 
 import { useCategories, useCreateExpense, useUpdateExpense } from '@/application/hooks'
 import type { Expense } from '@/domain/models'
+import { formatCurrencyBRL, maskCurrencyInput } from '@/domain/utils'
 import {
   type CreateExpenseFormData,
   type FormErrors,
@@ -41,7 +42,7 @@ function expenseToFormData(expense: Expense): CreateExpenseFormData {
   )
   return {
     description: expense.description ?? '',
-    amount: isInstallment ? (expense.totalGroupAmount ?? 0).toFixed(2).replace('.', ',') : expense.amount.toFixed(2).replace('.', ','),
+    amount: formatCurrencyBRL(isInstallment ? (expense.totalGroupAmount ?? 0) : expense.amount),
     date: expense.date,
     categoryId: expense.category?.id ?? '',
     status: expense.status,
@@ -319,6 +320,11 @@ function FormContent({ onClose, onSuccess, expenseToEdit }: FormContentProps) {
       if (errors[field]) setErrors(prev => ({ ...prev, [field]: undefined }))
     }
 
+  const handleAmountChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setForm(prev => ({ ...prev, amount: maskCurrencyInput(e.target.value) }))
+    if (errors.amount) setErrors(prev => ({ ...prev, amount: undefined }))
+  }
+
   const handleSubmit = async(e: { preventDefault(): void }) => {
     e.preventDefault()
     const result = validateCreateExpenseForm(form)
@@ -368,9 +374,9 @@ function FormContent({ onClose, onSuccess, expenseToEdit }: FormContentProps) {
               id="amount"
               type="text"
               inputMode="decimal"
-              placeholder="0,00"
+              placeholder="R$ 0,00"
               value={form.amount}
-              onChange={set('amount')}
+              onChange={handleAmountChange}
             />
             {errors.amount && <ErrorText>{errors.amount}</ErrorText>}
           </Field>
