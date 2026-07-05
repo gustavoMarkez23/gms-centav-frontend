@@ -341,6 +341,59 @@
 
 ---
 
+## Fase 12 — Seletor Dinâmico de Período (Date Range Picker)
+
+> Evolução do antigo `MonthSelector` (filtro de mês cheio fixo) para um controlador
+> híbrido de período: navegação rápida por saltos de 30 dias + seleção customizada
+> de intervalo via calendário em popover.
+> Concluído em Julho de 2026.
+
+- [x] **12.1 [IMPL]** Estado de período em `src/application/hooks/useExpenses.ts`:
+  - Substituído `currentDate: Date` por `dateRange: { startDate: Date; endDate: Date }`
+  - `goToPreviousMonth`/`goToNextMonth` substituídos por `goToPreviousPeriod`/`goToNextPeriod`
+    — ver regra de navegação inteligente refinada em **12.5**
+  - Novo handler `setCustomRange(startDate, endDate)` para o Date Range Picker
+  - Load inicial inalterado: mês cheio corrente (`01` até o último dia do mês vigente)
+  - Efeito de fetch (`GET /expenses` + `GET /expenses/summary`) disparado automaticamente
+    a cada mudança de `dateRange`, sem alteração no formato de data seguro contra fuso horário
+
+- [x] **12.2 [IMPL]** Utilitários puros em `src/domain/utils/dateRange.ts`:
+  - `getCurrentMonthRange()`, `addDays()`, `isFullMonthRange()`, `formatPeriodLabel()`
+  - `formatPeriodLabel` decide entre "Mês de Ano" (período = mês cheio) e
+    "dd/MM/aaaa - dd/MM/aaaa" (período customizado ou deslocado pelas setas)
+
+- [x] **12.3 [IMPL]** `MonthSelector.tsx` evoluído para `PeriodSelector.tsx`:
+  - Texto central deixa de ser estático e vira botão que abre `DateRangeCalendarPopover`
+  - Setas `<`/`>` chamam `goToPreviousPeriod`/`goToNextPeriod` (salto de 30 dias)
+  - Import atualizado em `ExpensesPage.tsx`; nenhuma outra tela consumia `MonthSelector`
+
+- [x] **12.4 [IMPL]** Criado `src/presentation/components/ui/DateRangeCalendarPopover.tsx`:
+  - Calendário mensal navegável (setas internas, independentes da navegação principal)
+  - Seleção em duas etapas: primeiro clique define a data-âncora, segundo clique
+    (>= âncora) confirma o intervalo e fecha o popover chamando `setCustomRange`
+  - Clique numa data anterior à âncora reinicia a seleção a partir dela
+  - Limite de 6 meses a partir da âncora: dias fora do range ficam desabilitados
+    visualmente e não respondem a clique
+  - Fecha ao pressionar ESC ou clicar fora (mesmo padrão de fechamento do `Modal.tsx`)
+
+- [x] **12.5 [IMPL]** Correção de bug visual e navegação inteligente por mês cheio:
+  - Bug: `DateRangeCalendarPopover` estava centralizado (`left: 50%` + `translateX(-50%)`)
+    sob a pílula do seletor, cortando visualmente a primeira coluna do calendário em
+    telas mais estreitas. Corrigido para ancoragem `align="start"` (`left: 0`, sem
+    transform) — o popover agora nasce sempre alinhado à borda esquerda do seletor
+  - `z-index` do popover elevado de `40` para `60`, garantindo que fique acima do FAB
+    e do backdrop de modais (ambos em `50`)
+  - `goToPreviousPeriod`/`goToNextPeriod` em `useExpenses.ts` ganharam checagem via
+    `isFullMonthRange(startDate, endDate)`:
+    - **Mês cheio:** navega para o mês cheio anterior/seguinte inteiro
+      (`startOfMonth`/`endOfMonth` do mês adjacente via `addMonths`)
+    - **Período quebrado:** mantém o comportamento anterior de deslocar `startDate`
+      e `endDate` em exatos 30 dias
+  - `formatPeriodLabel` (já criado em **12.2**) não precisou de alteração — já decide
+    entre "Mês de Ano" e o range `dd/MM/aaaa - dd/MM/aaaa` com base nas mesmas datas
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
