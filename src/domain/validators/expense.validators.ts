@@ -1,8 +1,9 @@
 import type { ExpenseStatus } from '@/domain/models'
+import { parseCurrencyToCents } from '@/domain/utils'
 
 export interface CreateExpenseFormData {
   description: string
-  amount: string       // digitado pelo usuário: "15,20" ou "15.20"
+  amount: string       // mascarado em tempo real pelo input: "R$ 290,89"
   date: string         // 'YYYY-MM-DD' (vem do input[type=date])
   categoryId: string
   status: ExpenseStatus
@@ -20,10 +21,10 @@ export interface ValidationResult {
 export function validateCreateExpenseForm(data: CreateExpenseFormData): ValidationResult {
   const errors: FormErrors = {}
 
-  const amountNum = parseFloat(data.amount.replace(',', '.'))
+  const amountCents = parseCurrencyToCents(data.amount)
   if (!data.amount.trim()) {
     errors.amount = 'O valor é obrigatório.'
-  } else if (isNaN(amountNum) || amountNum <= 0) {
+  } else if (amountCents <= 0) {
     errors.amount = 'Informe um valor válido maior que zero.'
   }
 
