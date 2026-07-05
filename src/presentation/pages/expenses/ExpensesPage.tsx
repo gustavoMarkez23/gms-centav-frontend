@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import { useDeleteExpense, useExpenses } from '@/application/hooks'
+import { useDeleteExpense, useExpenses, useToggleExpenseStatus } from '@/application/hooks'
 import type { Expense } from '@/domain/models'
 import { ConfirmationModal } from '@/presentation/components/common/ConfirmationModal'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
@@ -226,6 +226,7 @@ const ExpensesPage = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
   const [pendingDeleteExpense, setPendingDeleteExpense] = useState<Expense | null>(null)
+  const [togglingExpenseId, setTogglingExpenseId] = useState<string | null>(null)
 
   const {
     expenses,
@@ -235,10 +236,24 @@ const ExpensesPage = () => {
     goToPreviousPeriod,
     goToNextPeriod,
     setCustomRange,
+    applyStatusToggle,
     refetch,
   } = useExpenses()
 
   const { deleteExpense } = useDeleteExpense(refetch)
+  const { toggleStatus } = useToggleExpenseStatus()
+
+  const handleToggleStatus = async(expense: Expense) => {
+    setTogglingExpenseId(expense.id)
+    try {
+      const result = await toggleStatus(expense.id, expense.status)
+      applyStatusToggle(expense.id, expense.amount, result.status, result.paidAt)
+    } catch {
+      // erro já normalizado em useToggleExpenseStatus; o badge simplesmente volta ao estado anterior
+    } finally {
+      setTogglingExpenseId(null)
+    }
+  }
 
   const handleEdit = (id: string) => {
     const expense = expenses.find(e => e.id === id)
@@ -305,6 +320,8 @@ const ExpensesPage = () => {
         expenses={isLoading ? [] : expenses}
         onEdit={handleEdit}
         onRemove={handleRemoveRequest}
+        onToggleStatus={handleToggleStatus}
+        togglingStatusId={togglingExpenseId}
       />
 
       <FAB onClick={() => setIsCreateModalOpen(true)} aria-label="Nova despesa">
