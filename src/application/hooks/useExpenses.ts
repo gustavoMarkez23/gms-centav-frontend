@@ -1,39 +1,32 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { Expense, ExpenseSummary } from '@/domain/models'
+import {
+  addDays,
+  addMonths,
+  type DateRange,
+  endOfMonth,
+  getCurrentMonthRange,
+  isFullMonthRange,
+  startOfMonth,
+  toApiDateString,
+} from '@/domain/utils'
 import { ExpenseGateway } from '@/infra/gateways'
-
-function padTwo(n: number): string {
-  return String(n).padStart(2, '0')
-}
-
-function formatDate(year: number, month: number, day: number): string {
-  return `${year}-${padTwo(month)}-${padTwo(day)}`
-}
-
-function getMonthBounds(date: Date): { startDate: string; endDate: string } {
-  const year = date.getFullYear()
-  const month = date.getMonth() // 0-indexed
-  const lastDay = new Date(year, month + 1, 0).getDate()
-  return {
-    startDate: formatDate(year, month + 1, 1),
-    endDate: formatDate(year, month + 1, lastDay),
-  }
-}
 
 export interface UseExpensesReturn {
   expenses: Expense[]
   summary: ExpenseSummary
   isLoading: boolean
   error: Error | null
-  currentDate: Date
-  goToPreviousMonth: () => void
-  goToNextMonth: () => void
+  dateRange: DateRange
+  goToPreviousPeriod: () => void
+  goToNextPeriod: () => void
+  setCustomRange: (startDate: Date, endDate: Date) => void
   refetch: () => void
 }
 
 export function useExpenses(): UseExpensesReturn {
-  const [currentDate, setCurrentDate] = useState<Date>(() => new Date())
+  const [dateRange, setDateRange] = useState<DateRange>(getCurrentMonthRange)
   const [fetchKey, setFetchKey] = useState(0)
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [summary, setSummary] = useState<ExpenseSummary>({ total: 0, paid: 0, pending: 0 })
@@ -43,14 +36,15 @@ export function useExpenses(): UseExpensesReturn {
   useEffect(() => {
     let cancelled = false
 
-    const { startDate, endDate } = getMonthBounds(currentDate)
+    const startDate = toApiDateString(dateRange.startDate)
+    const endDate = toApiDateString(dateRange.endDate)
 
     Promise.all([
       ExpenseGateway.list({ startDate, endDate }),
       ExpenseGateway.getSummary({ startDate, endDate }),
     ])
       .then(([
-        expensesResult, 
+        expensesResult,
         summaryResult,
       ]) => {
         if (!cancelled) {
@@ -71,17 +65,40 @@ export function useExpenses(): UseExpensesReturn {
       cancelled = true
     }
     // fetchKey é usado como sinal de re-fetch e não tem valor lido no corpo
-   
-  }, [currentDate, fetchKey])
 
-  const goToPreviousMonth = useCallback(() => {
+  }, [dateRange, fetchKey])
+
+  const goToPreviousPeriod = useCallback(() => {
     setIsLoading(true)
-    setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+    setDateRange(prev => {
+      if (isFullMonthRange(prev.startDate, prev.endDate)) {
+        const target = addMonths(prev.startDate, -1)
+        return { startDate: startOfMonth(target), endDate: endOfMonth(target) }
+      }
+      return {
+        startDate: addDays(prev.startDate, -30),
+        endDate: addDays(prev.endDate, -30),
+      }
+    })
   }, [])
 
-  const goToNextMonth = useCallback(() => {
+  const goToNextPeriod = useCallback(() => {
     setIsLoading(true)
-    setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+    setDateRange(prev => {
+      if (isFullMonthRange(prev.startDate, prev.endDate)) {
+        const target = addMonths(prev.startDate, 1)
+        return { startDate: startOfMonth(target), endDate: endOfMonth(target) }
+      }
+      return {
+        startDate: addDays(prev.startDate, 30),
+        endDate: addDays(prev.endDate, 30),
+      }
+    })
+  }, [])
+
+  const setCustomRange = useCallback((startDate: Date, endDate: Date) => {
+    setIsLoading(true)
+    setDateRange({ startDate, endDate })
   }, [])
 
   const refetch = useCallback(() => {
@@ -89,5 +106,15 @@ export function useExpenses(): UseExpensesReturn {
     setFetchKey(prev => prev + 1)
   }, [])
 
-  return { expenses, summary, isLoading, error, currentDate, goToPreviousMonth, goToNextMonth, refetch }
+  return {
+    expenses,
+    summary,
+    isLoading,
+    error,
+    dateRange,
+    goToPreviousPeriod,
+    goToNextPeriod,
+    setCustomRange,
+    refetch,
+  }
 }
