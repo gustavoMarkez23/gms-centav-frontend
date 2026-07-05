@@ -11,7 +11,11 @@ authClient.interceptors.response.use(
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
       const status = error.response?.status
+      const url = error.config?.url ?? ''
 
+      if (status === 401 && url.includes('/auth/google')) {
+        return Promise.reject(new Error('Não foi possível entrar com o Google. Tente novamente.'))
+      }
       if (status === 401) {
         return Promise.reject(new Error('E-mail ou senha inválidos.'))
       }

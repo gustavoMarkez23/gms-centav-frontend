@@ -1,4 +1,5 @@
 import type {
+  GoogleLoginRequest,
   LoginRequest,
   LoginResponse,
   RegisterRequest,
@@ -14,6 +15,11 @@ import { UserMapper } from '../mappers/user.mapper'
 export const AuthGateway = {
   async login(body: LoginRequest): Promise<{ accessToken: string }> {
     const { data } = await authClient.post<LoginResponse>('/auth/login', body)
+    return { accessToken: data.accessToken }
+  },
+
+  async loginWithGoogle(body: GoogleLoginRequest): Promise<{ accessToken: string }> {
+    const { data } = await authClient.post<LoginResponse>('/auth/google', body)
     return { accessToken: data.accessToken }
   },
 
