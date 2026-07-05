@@ -1,5 +1,6 @@
 import type { ExpenseApiShape, ExpenseSummaryApiShape, UpdateExpenseRequest } from '@/domain/contracts'
 import type { Expense, ExpenseSummary } from '@/domain/models'
+import { parseCurrencyToCents } from '@/domain/utils'
 import type { CreateExpenseFormData } from '@/domain/validators/expense.validators'
 
 export const ExpenseMapper = {
@@ -34,7 +35,7 @@ export const ExpenseMapper = {
   },
 
   fromForm(data: CreateExpenseFormData) {
-    const amount = Math.round(parseFloat(data.amount.replace(',', '.')) * 100)
+    const amount = parseCurrencyToCents(data.amount)
     return {
       amount,
       date: data.date,
@@ -47,7 +48,7 @@ export const ExpenseMapper = {
   },
 
   fromEditForm(data: CreateExpenseFormData, original: Expense): UpdateExpenseRequest {
-    const amount = Math.round(parseFloat(data.amount.replace(',', '.')) * 100)
+    const amount = parseCurrencyToCents(data.amount)
     return {
       amount,
       date: data.date,

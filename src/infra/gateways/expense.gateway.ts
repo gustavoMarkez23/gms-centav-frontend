@@ -6,8 +6,9 @@ import type {
   GetExpensesSummaryResponse,
   UpdateExpenseRequest,
   UpdateExpenseStatusRequest,
+  UpdateExpenseStatusResponse,
 } from '@/domain/contracts'
-import type { Expense, ExpenseSummary } from '@/domain/models'
+import type { Expense, ExpenseStatus, ExpenseSummary } from '@/domain/models'
 
 import { apiClient } from '../http/api-client'
 import { ExpenseMapper } from '../mappers/expense.mapper'
@@ -41,6 +42,21 @@ export const ExpenseGateway = {
 
   async updateStatus(id: string, body: UpdateExpenseStatusRequest): Promise<void> {
     await apiClient.patch(`/expenses/${id}/status`, body)
+  },
+
+  /*
+   * Não existe endpoint de "toggle" no back-end — PATCH /expenses/:id/status exige o
+   * status alvo explícito. Este método calcula o próximo status a partir do atual e
+   * reaproveita o mesmo endpoint, poupando a camada de apresentação dessa decisão.
+   */
+  async togglePaymentStatus(id: string, currentStatus: ExpenseStatus): Promise<UpdateExpenseStatusResponse> {
+    const nextStatus: ExpenseStatus = currentStatus === 'PAID' ? 'PENDING' : 'PAID'
+    const body: UpdateExpenseStatusRequest = {
+      status: nextStatus,
+      paidAt: nextStatus === 'PAID' ? new Date().toISOString() : undefined,
+    }
+    const { data } = await apiClient.patch<UpdateExpenseStatusResponse>(`/expenses/${id}/status`, body)
+    return data
   },
 
   async update(id: string, body: UpdateExpenseRequest): Promise<void> {
