@@ -7,7 +7,7 @@ import type { Expense } from '@/domain/models'
 import { ConfirmationModal } from '@/presentation/components/common/ConfirmationModal'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
 import { ExpensesList } from '@/presentation/components/ui/ExpensesList'
-import { MonthSelector } from '@/presentation/components/ui/MonthSelector'
+import { PeriodSelector } from '@/presentation/components/ui/PeriodSelector'
 import { AppLayout } from '@/presentation/layouts/AppLayout'
 
 // --- Summary Card ---
@@ -231,9 +231,10 @@ const ExpensesPage = () => {
     expenses,
     summary,
     isLoading,
-    currentDate,
-    goToPreviousMonth,
-    goToNextMonth,
+    dateRange,
+    goToPreviousPeriod,
+    goToNextPeriod,
+    setCustomRange,
     refetch,
   } = useExpenses()
 
@@ -287,10 +288,11 @@ const ExpensesPage = () => {
       </SummaryCardWrapper>
       <SectionControl>
         <SelectorStretch>
-          <MonthSelector
-            currentDate={currentDate}
-            onPreviousMonth={goToPreviousMonth}
-            onNextMonth={goToNextMonth}
+          <PeriodSelector
+            dateRange={dateRange}
+            onPreviousPeriod={goToPreviousPeriod}
+            onNextPeriod={goToNextPeriod}
+            onCustomRange={setCustomRange}
           />
         </SelectorStretch>
         <BtnNewExpense onClick={() => setIsCreateModalOpen(true)}>
