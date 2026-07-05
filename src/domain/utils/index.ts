@@ -1,3 +1,4 @@
+export { formatCurrencyBRL, maskCurrencyInput, parseCurrencyToCents } from './currencyMask'
 export type { DateRange } from './dateRange'
 export {
   addDays,
