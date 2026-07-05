@@ -55,6 +55,13 @@ export interface UpdateExpenseStatusRequest {
   paidAt?: string
 }
 
+export interface UpdateExpenseStatusResponse {
+  id: string
+  status: ExpenseStatus
+  paidAt: string | null
+  updatedAt: string | null
+}
+
 export interface UpdateExpenseRequest {
   amount: number           // centavos
   date: string             // 'YYYY-MM-DD'
