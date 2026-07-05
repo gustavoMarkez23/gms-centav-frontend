@@ -1,15 +1,18 @@
+import { type CredentialResponse, GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google'
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, TrendingUp, User } from 'lucide-react'
 import { type ChangeEvent, type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled, { keyframes } from 'styled-components'
 
-import { useLogin, useRegister } from '@/application/hooks'
+import { useGoogleLogin, useLogin, useRegister } from '@/application/hooks'
 import heroImage from '@/assets/hero.png'
 import {
   type AuthFormErrors,
   validateLoginForm,
   validateRegisterForm,
 } from '@/domain/validators/auth.validators'
+
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 
 // --- Styled components ---
 
@@ -291,6 +294,34 @@ const SubmitButton = styled.button`
   }
 `
 
+const Divider = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #94a3b8;
+  font-size: 0.75rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #e2e8f0;
+  }
+`
+
+const GoogleButtonWrapper = styled.div<{ $disabled?: boolean }>`
+  display: flex;
+  justify-content: center;
+  pointer-events: ${({ $disabled }) => ($disabled ? 'none' : 'auto')};
+  opacity: ${({ $disabled }) => ($disabled ? 0.6 : 1)};
+
+  > div {
+    width: 100% !important;
+  }
+`
+
 const ToggleModeText = styled.p`
   margin: 24px 0 0;
   text-align: center;
@@ -329,7 +360,7 @@ interface AuthFormState {
 
 const INITIAL_FORM: AuthFormState = { name: '', email: '', password: '', confirmPassword: '' }
 
-function AuthPage() {
+function AuthPageContent() {
   const navigate = useNavigate()
 
   const [isRegistering, setIsRegistering] = useState(false)
@@ -342,7 +373,8 @@ function AuthPage() {
 
   const { login, isSubmitting: isLoggingIn } = useLogin()
   const { register, isSubmitting: isRegisterSubmitting } = useRegister()
-  const isSubmitting = isLoggingIn || isRegisterSubmitting
+  const { loginWithGoogle, isSubmitting: isGoogleSubmitting } = useGoogleLogin()
+  const isSubmitting = isLoggingIn || isRegisterSubmitting || isGoogleSubmitting
 
   const set = (field: keyof AuthFormState) => (e: ChangeEvent<HTMLInputElement>) => {
     setForm(prev => ({ ...prev, [field]: e.target.value }))
@@ -383,6 +415,27 @@ function AuthPage() {
     } catch (err) {
       setApiError(err instanceof Error ? err.message : 'Não foi possível concluir a operação.')
     }
+  }
+
+  const handleGoogleSuccess = async(credentialResponse: CredentialResponse) => {
+    setApiError(null)
+    setSuccessMessage(null)
+
+    if (!credentialResponse.credential) {
+      setApiError('Não foi possível entrar com o Google. Tente novamente.')
+      return
+    }
+
+    try {
+      await loginWithGoogle({ idToken: credentialResponse.credential })
+      navigate('/')
+    } catch (err) {
+      setApiError(err instanceof Error ? err.message : 'Não foi possível entrar com o Google.')
+    }
+  }
+
+  const handleGoogleError = () => {
+    setApiError('Não foi possível entrar com o Google. Tente novamente.')
   }
 
   return (
@@ -525,6 +578,19 @@ function AuthPage() {
             </SubmitButton>
           </Form>
 
+          <Divider>ou</Divider>
+
+          <GoogleButtonWrapper $disabled={isSubmitting}>
+            <GoogleLogin
+              onSuccess={(credentialResponse) => { void handleGoogleSuccess(credentialResponse) }}
+              onError={handleGoogleError}
+              text={isRegistering ? 'signup_with' : 'signin_with'}
+              shape="rectangular"
+              theme="outline"
+              width="100%"
+            />
+          </GoogleButtonWrapper>
+
           <ToggleModeText>
             {isRegistering ? 'Já tem uma conta?' : 'Ainda não tem conta?'}{' '}
             <ToggleModeButton type="button" onClick={handleToggleMode} disabled={isSubmitting}>
@@ -534,6 +600,14 @@ function AuthPage() {
         </FormCard>
       </FormPanel>
     </PageWrapper>
+  )
+}
+
+function AuthPage() {
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+      <AuthPageContent />
+    </GoogleOAuthProvider>
   )
 }
 
