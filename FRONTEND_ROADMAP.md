@@ -394,6 +394,59 @@
 
 ---
 
+## Fase 13 — Infinite Scroll (Paginação por Rolagem) na Listagem de Despesas
+
+> Evolução do `GET /expenses` de página única (implícita, sem paginação real no
+> front) para scroll infinito de fato: 20 itens por página, carregados sob demanda
+> via `IntersectionObserver`. `GET /expenses/summary` (Total/Pago/Pendente)
+> permanece a fonte de verdade dos cards do topo — ver nota em 13.1.
+> Concluído em Julho de 2026. Verificado via `tsc --noEmit` e `eslint` limpos;
+> verificação end-to-end em navegador **não foi executada** nesta etapa (pulada a
+> pedido, ver 13.4).
+
+- [x] **13.1 [IMPL]** Paginação real em `src/application/hooks/useExpenses.ts`:
+  - Novo estado: `page` (inicia em 1), `hasMore`, `isFetchingNextPage`
+  - `ExpenseGateway.list()` passa a receber `page` e `pageSize` (20) — o contrato
+    `GetExpensesRequest` já suportava esses campos, só não eram usados pelo hook
+  - `goToPreviousPeriod` / `goToNextPeriod` / `setCustomRange` / `refetch` resetam
+    `page` para 1 e limpam `expenses` antes de buscar (via `resetPagination`)
+  - Páginas subsequentes (`page > 1`) fazem `[...prev, ...expensesResult.data]`;
+    página 1 substitui a lista inteira
+  - `hasMore = page * pageSize < total` (campo `total` já retornado pelo back-end)
+  - **Decisão de arquitetura:** os totais do topo (TOTAL/PAGO/PENDENTE) continuam
+    vindo de `GET /expenses/summary` (soma o período inteiro no banco), e não de
+    um `useMemo` sobre o array `expenses` acumulado — esse array só contém as
+    páginas já carregadas pelo scroll, então um `useMemo` local mostraria totais
+    incompletos/incorretos até o usuário rolar a lista inteira. O `summary`
+    permanece reativo a troca de filtro (refetch automático) e a toggle de status
+    (patch local via `applyStatusToggle`, sem refetch)
+
+- [x] **13.2 [IMPL]** `src/application/hooks/useInfiniteScroll.ts` (novo hook,
+  exportado no barrel `src/application/hooks/index.ts`):
+  - Encapsula `IntersectionObserver` nativo via `useRef` + `useEffect`
+  - Observer só existe enquanto `hasMore` é `true` e `isFetchingNextPage` é
+    `false` — sem alvo/observer ativo durante um fetch em andamento
+  - Callback mantido em `useRef` para sempre disparar a versão mais recente de
+    `onLoadMore` sem recriar o observer a cada render
+
+- [x] **13.3 [IMPL]** `ExpensesPage.tsx` — elemento sentinela abaixo da listagem:
+  - `ScrollSentinel` (spinner sutil, `Loader2` do lucide) renderizado só quando
+    `!isLoading && expenses.length > 0 && hasMore`
+  - Guard duplo contra double-fetch: `isFetchingRef` (ref síncrono, checado antes
+    de qualquer `setPage`) em `useExpenses`, somado ao observer desativado durante
+    fetch em `useInfiniteScroll`
+
+- [ ] **13.4 [Pendente]** Verificação end-to-end em navegador:
+  - Cheguei a criar um usuário de QA e 25 despesas via API local para forçar uma
+    segunda página, mas a verificação via Playwright foi pulada a pedido do
+    responsável (sem o pacote `playwright` instalado no projeto). Recomendado
+    validar manualmente (scroll na listagem com > 20 lançamentos no período,
+    conferindo Network tab: `page`/`pageSize` na query string, uma requisição por
+    incremento de página, totais do topo estáveis) antes de considerar a fase
+    encerrada
+
+---
+
 ## Legenda
 
 | Marcador       | Significado                              |
