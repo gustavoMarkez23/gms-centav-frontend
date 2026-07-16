@@ -1,8 +1,8 @@
-import { Plus } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
 import { useState } from 'react'
-import styled from 'styled-components'
+import styled, { keyframes } from 'styled-components'
 
-import { useDeleteExpense, useExpenses, useToggleExpenseStatus } from '@/application/hooks'
+import { useDeleteExpense, useExpenses, useInfiniteScroll, useToggleExpenseStatus } from '@/application/hooks'
 import type { Expense } from '@/domain/models'
 import { ConfirmationModal } from '@/presentation/components/common/ConfirmationModal'
 import { CreateExpenseModal } from '@/presentation/components/expenses/CreateExpenseModal'
@@ -200,6 +200,26 @@ const FAB = styled.button`
   }
 `
 
+// --- Infinite scroll sentinel ---
+
+const spin = keyframes`
+  to { transform: rotate(360deg); }
+`
+
+const ScrollSentinel = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0 8px;
+  color: #94a3b8;
+
+  svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    animation: ${spin} 0.7s linear infinite;
+  }
+`
+
 // --- Utilities ---
 
 function formatCurrency(value: number): string {
@@ -232,16 +252,25 @@ const ExpensesPage = () => {
     expenses,
     summary,
     isLoading,
+    isFetchingNextPage,
+    hasMore,
     dateRange,
     goToPreviousPeriod,
     goToNextPeriod,
     setCustomRange,
     applyStatusToggle,
+    fetchNextPage,
     refetch,
   } = useExpenses()
 
   const { deleteExpense } = useDeleteExpense(refetch)
   const { toggleStatus } = useToggleExpenseStatus()
+
+  const sentinelRef = useInfiniteScroll<HTMLDivElement>({
+    hasMore,
+    isFetchingNextPage,
+    onLoadMore: fetchNextPage,
+  })
 
   const handleToggleStatus = async(expense: Expense) => {
     setTogglingExpenseId(expense.id)
@@ -323,6 +352,12 @@ const ExpensesPage = () => {
         onToggleStatus={handleToggleStatus}
         togglingStatusId={togglingExpenseId}
       />
+
+      {!isLoading && expenses.length > 0 && hasMore && (
+        <ScrollSentinel ref={sentinelRef}>
+          <Loader2 />
+        </ScrollSentinel>
+      )}
 
       <FAB onClick={() => setIsCreateModalOpen(true)} aria-label="Nova despesa">
         <Plus />
